@@ -16,6 +16,18 @@ Explicação detalhada de cada fluxo da aplicação em [`docs/`](docs/):
 | [05 — Multi-tenancy e RBAC](docs/05-multitenancy-rbac.md) | Isolamento por organização, papéis e permissões |
 | [06 — Auditoria](docs/06-auditoria.md) | Ações registadas e como consultar |
 
+## Prompts para construir o front-end
+
+Prompts completos (para agentes de IA / equipa) em [`prompts/`](prompts/):
+
+| Prompt | Conteúdo |
+| ------ | -------- |
+| [01 — Funcionamento e regras de negócio](prompts/01-funcionamento-regras-negocio.md) | Domínio, máquina de estados, ocupação, conflitos, pedidos, papéis |
+| [02 — Integração com a API](prompts/02-integracao-api.md) | Contratos, endpoints, autenticação, erros, estado dos dados |
+| [03 — UI/UX](prompts/03-ui-ux.md) | Ecrãs, interações, design system, acessibilidade, PT-PT |
+| [04 — Ferramentas e stack](prompts/04-ferramentas-stack.md) | React+Vite, TanStack Query, Zustand, Tailwind, shadcn/ui, testes |
+| [05 — Plano de implementação](prompts/05-plano-implementacao.md) | Fases, critérios de aceitação, riscos |
+
 ## Stack
 
 | Camada      | Tecnologia                                        |
