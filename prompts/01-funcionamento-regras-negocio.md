@@ -1,6 +1,6 @@
 # Prompt 1 — Funcionamento e regras de negócio da TimeFlow
 
-> Este documento descreve o domínio e as regras de negócio da plataforma. Serve de base para construir o front-end. Leia também: [02 — Integração com a API](02-integracao-api.md), [03 — UI/UX](03-ui-ux.md), [04 — Ferramentas e stack](04-ferramentas-stack.md), [05 — Plano de implementação](05-plano-implementacao.md), [06 — Arquitetura](06-arquitetura.md), [07 — Regras do projeto](07-regras-do-projeto.md).
+> Este documento descreve o domínio e as regras de negócio da plataforma. Serve de base para construir o front-end. Leia também: [02 — Integração com a API](02-integracao-api.md), [03 — UI/UX](03-ui-ux.md), [04 — Ferramentas e stack](04-ferramentas-stack.md), [05 — Plano de implementação](05-plano-implementacao.md), [06 — Arquitetura](06-arquitetura.md), [07 — Regras do projeto](07-regras-do-projeto.md), [08 — Configuração do TanStack Router](08-tanstack-router.md).
 
 ---
 
@@ -120,7 +120,10 @@ Regra de ouro: **a UI esconde o que o papel não pode fazer** (botões, menu, ab
 5. **Margens** — inteiros ≥ 0 (minutos). Valores sugeridos: preparação 15, fecho 15, atraso 10.
 6. **Soft delete** — apagar eventos/locais é soft delete; não existem "restaurar" na UI (pode surgir depois).
 7. **Auditoria** — ações sensíveis ficam registadas; utilizadores com `audit:read` podem consultar.
-8. **Sessões** — access token ~15m, refresh token 7d com rotação. A UI deve renovar silenciosamente e deslogar quando a sessão expira.
+8. **Sessões** — access token ~15m, refresh token 7d com rotação. A UI deve renovar silenciosamente e deslogar quando a sessão expira. O refresh token vive em cookie via **js-cookie**; o access token apenas em memória (ver [02 — Integração](02-integracao-api.md)).
+9. **Feedback de ações** — toda mutação concluída com sucesso/erro mostra um **toast (Sonner)**; erros de domínio (conflitos, validação, permissões) usam toast com ação quando aplicável (ver [03 — UI/UX](03-ui-ux.md)).
+10. **Listas ricas** — listas com ordenação, pesquisa, paginação e exportação usam **DataTables React** com i18n PT-PT; a paginação server-side respeita o contrato `meta` da API (ver [04 — Ferramentas](04-ferramentas-stack.md)).
+11. **Exportação PDF (jsPDF)** — agenda do dia/semana, detalhe de evento e listas podem ser exportados em PDF; o PDF **só contém dados que o utilizador tem direito de ver** (eventos privados mascarados, sem dados de outras organizações) e a geração tem testes obrigatórios (Regra 22 do [07 — Regras do projeto](07-regras-do-projeto.md)).
 
 ## Fluxos de utilizador que a UI deve suportar
 
@@ -134,12 +137,14 @@ Regra de ouro: **a UI esconde o que o papel não pode fazer** (botões, menu, ab
 8. **Locais** — CRUD com tipo e capacidade.
 9. **Utilizadores** (admin) — CRUD, atribuição de papéis, ativar/suspender.
 10. **Papéis e permissões** (admin) — consultar mapa papel→permissões; criar papéis personalizados.
-11. **Auditoria** (audit:read) — tabela paginada com filtros por ação/recurso/ator.
+11. **Auditoria** (audit:read) — tabela paginada com filtros por ação/recurso/ator (DataTables).
 12. **Disponibilidade** — pedir "próximo horário livre" para uma pessoa; lista de slots livres num intervalo.
+13. **Exportação PDF** — agenda do dia/semana, detalhe de evento e listas filtradas em PDF (jsPDF), respeitando privacidade e permissões (Regra transversal 11).
 
 ## Não fazer
 
 - Não inventar funcionalidades fora da API existente (consultar [02 — Integração](02-integracao-api.md) para a lista de endpoints).
 - Não mostrar dados mascarados de eventos privados.
+- Não exportar em PDF dados que o utilizador não vê na UI (mascarados/privados).
 - Não implementar estados POSTPONED/RESCHEDULED na UI como estados.
 - Não permitir na UI o que a permissão do utilizador não permite (esconder, não desabilitar em cascata).
