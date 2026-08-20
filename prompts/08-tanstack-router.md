@@ -18,7 +18,7 @@ O TanStack Router gera a árvore de rotas (`route tree`) **automaticamente** a p
 
 Fluxo de trabalho:
 
-1. Crie/edite arquivos dentro do diretório de rotas (ex.: `src/pages`).
+1. Crie/edite arquivos dentro do diretório de rotas (ex.: `src/modules`).
 2. O plugin Vite detecta a mudança e regenera `src/routeTree.gen.ts`.
 3. Importe `routeTree` em `main.tsx` e crie o `createRouter`.
 4. Navegue com `Link`, `useNavigate`, `redirect`, etc. — tudo com **tipagem completa** de path, params e search.
@@ -64,7 +64,7 @@ export default defineConfig({
       target: "react",                      // plataforma: "react" | "solid" | "vue"...
       autoCodeSplitting: true,              // code-splitting automático por rota
       generatedRouteTree: "./src/routeTree.gen.ts", // onde o arquivo gerado fica
-      routesDirectory: "./src/pages",       // diretório onde as rotas vivem
+      routesDirectory: "./src/modules",       // diretório onde as rotas vivem
       routeToken: "layout",                 // nome do arquivo de layout
     }),
     react(),
@@ -84,7 +84,7 @@ export default defineConfig({
 | `target`              | Framework alvo (`"react"` para projetos React).                                               |
 | `autoCodeSplitting`   | `true` = cada rota é dividida em chunk próprio automaticamente (lazy por padrão).             |
 | `generatedRouteTree`  | Caminho do arquivo **gerado**. Nunca edite manualmente — será sobrescrito a cada alteração.   |
-| `routesDirectory`     | Pasta raiz onde os arquivos de rota são lidos (ex.: `src/pages`).                             |
+| `routesDirectory`     | Pasta raiz onde os arquivos de rota são lidos (ex.: `src/modules`).                             |
 | `routeToken`          | Nome do arquivo que representa uma rota de **layout** (padrão: `layout.tsx`).                 |
 
 > **Observação:** `routeToken: "layout"` já é o valor padrão do plugin. Foi explicitado por clareza. Se preferir outro token (ex.: `-layout.tsx`), basta trocar o valor.
@@ -93,14 +93,14 @@ export default defineConfig({
 
 ## 4. Convenções de Pastas e Arquivos (Regras de Nomeação)
 
-Tudo abaixo acontece **dentro do diretório de rotas** (`src/pages`).
+Tudo abaixo acontece **dentro do diretório de rotas** (`src/modules`).
 
 ### 4.1 `__root.tsx` — Rota raiz (obrigatória)
 
 Único arquivo especial: representa a raiz de toda a aplicação. Fica sempre na raiz do diretório de rotas e usa `createRootRouteWithContext`.
 
 ```tsx
-// src/pages/__root.tsx
+// src/modules/__root.tsx
 import { Outlet, createRootRouteWithContext } from "@tanstack/react-router";
 import type { QueryClient } from "@tanstack/react-query";
 
@@ -123,7 +123,7 @@ function RootComponent() {
 Cada rota é definida por um `index.tsx` dentro de uma pasta. O caminho da URL é derivado do caminho da pasta (ignorando as convenções `_` e `-`).
 
 ```tsx
-// src/pages/entity/index.tsx → URL: /entity
+// src/modules/entity/index.tsx → URL: /entity
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/entity/")({
@@ -140,7 +140,7 @@ function RouteComponent() {
 Qualquer pasta pode conter um `layout.tsx` (token configurado no Vite). Ele agrupa filhos dentro de um layout compartilhado.
 
 ```tsx
-// src/pages/_protected/layout.tsx → layout de todas as rotas protegidas
+// src/modules/_protected/layout.tsx → layout de todas as rotas protegidas
 import { Outlet, createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_protected")({
@@ -162,7 +162,7 @@ function Layout() {
 Pastas ou arquivos iniciados com `$` viram **parâmetros de rota**. O valor fica acessível via `Route.useParams()`.
 
 ```tsx
-// src/pages/entity/$id/index.tsx → URL: /entity/123
+// src/modules/entity/$id/index.tsx → URL: /entity/123
 export const Route = createFileRoute("/entity/$id/")();
 
 function RouteComponent() {
@@ -184,7 +184,7 @@ Pastas **precedidas de `_`** (`_protected`, `_dashboard`, `_signin`, `_list`) s�
 1. **Agrupar rotas sob um layout sem poluir a URL.**
 
    ```
-   src/pages/
+   src/modules/
    ├── _protected/layout.tsx   → layout (autenticação, sidebar) — SEM URL
    ├── _protected/entity/index.tsx → URL real: /entity
    ├── _protected/other/index.tsx  → URL real: /other
@@ -199,7 +199,7 @@ Pastas **precedidas de `_`** (`_protected`, `_dashboard`, `_signin`, `_list`) s�
 ### Exemplo
 
 ```
-src/pages/
+src/modules/
 ├── __root.tsx                        → raiz
 ├── _protected/layout.tsx             → layout protegido (auth)    — path: (nenhum)
 ├── _protected/_dashboard/index.tsx   → dashboard                   — path: /
@@ -229,7 +229,7 @@ Pastas **precedidas de `-`** (`-components`, `-services`, `-types`, `-queries`, 
 3. **Organização padronizada dentro de cada módulo:**
 
    ```
-   src/pages/entity/_list/
+   src/modules/entity/_list/
    ├── index.tsx            → rota
    ├── layout.tsx           → layout da rota (se houver)
    ├── -components/         → componentes exclusivos da página
@@ -391,7 +391,7 @@ export const Route = createFileRoute("/_protected")({
 
 ### Checklist ao criar uma nova página
 
-1. Crie a pasta em `src/pages` com nome igual ao segmento de URL desejado (ex.: `entity`, `settings`, `history`).
+1. Crie a pasta em `src/modules` com nome igual ao segmento de URL desejado (ex.: `entity`, `settings`, `history`).
 2. Adicione `index.tsx` com `createFileRoute("/caminho/")` exportando `Route`.
 3. Se precisar de layout, adicione `layout.tsx` na pasta (ou use `_pasta` para layout sem URL).
 4. Use `$param` para segmentos dinâmicos.
