@@ -14,7 +14,7 @@ Implementa o front-end da TimeFlow usando **exatamente** esta stack. Não adicio
 | --------- | ------- | ------ | ------------ |
 | Framework | **React 19** + **Vite 8** (SPA) | ^19 / ^8 | Rápido, tipado, ecossistema maduro. |
 | Linguagem | **TypeScript** (strict) | ^5.7 | Segurança de tipos em toda a app. |
-| Roteamento | **TanStack Router** (ou React Router v7) | latest | Tipado, data loaders, guards de rota. |
+| Roteamento | **TanStack Router** (file-based) | ^1 | Rotas tipadas, layouts/pathless, guards — ver [08 — Configuração](08-tanstack-router.md). |
 | Estado servidor | **TanStack Query** | ^5 | Cache, invalidação, retry, paginação. |
 | Estado cliente | **Zustand** | ^5 | Sessão, preferências de UI (vista/agenda/fuso). |
 | Formulários | **react-hook-form** + **Zod** | ^7 / ^4 | Validação em tempo real partilhável com a API. |

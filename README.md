@@ -29,6 +29,7 @@ Prompts completos (para agentes de IA / equipa) em [`prompts/`](prompts/):
 | [05 — Plano de implementação](prompts/05-plano-implementacao.md) | Fases, critérios de aceitação, riscos |
 | [06 — Arquitetura](prompts/06-arquitetura.md) | Feature-Driven Architecture, camadas, fluxo de dados, decisões |
 | [07 — Regras do projeto](prompts/07-regras-do-projeto.md) | 25 regras obrigatórias de arquitetura, código, testes e documentação |
+| [08 — Configuração do TanStack Router](prompts/08-tanstack-router.md) | File-based routing: rotas, layouts, pathless (`_`), co-locação (`-`), guards |
 
 ## Stack
 

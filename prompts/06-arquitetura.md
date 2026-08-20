@@ -43,7 +43,7 @@ Estas regras estão consolidadas no documento [07 — Regras do projeto](07-regr
 | `locations` | CRUD de locais | — |
 | `admin` | utilizadores, papéis, permissões, auditoria | — |
 
-> A **página/rota** pertence à feature do domínio (Regra 11). Ex.: `/agenda` → `features/calendar/pages`, `/pedidos` → `features/meeting-requests/pages`.
+> A **página/rota** pertence à feature do domínio (Regra 11). Ex.: `/agenda` → `features/calendar/pages`, `/pedidos` → `features/meeting-requests/pages`. As rotas são declaradas com **TanStack Router (file-based)** — convenções `_` (pathless), `-` (co-locação) e guards em [08 — Configuração do TanStack Router](08-tanstack-router.md).
 
 ## Estrutura interna de uma feature
 
