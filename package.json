@@ -1,0 +1,30 @@
+{
+  "name": "timeflow",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TimeFlow — plataforma profissional de gestão de agendas e linha temporal",
+  "packageManager": "pnpm@11.21.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "lint:fix": "turbo run lint:fix",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "format": "prettier --write .",
+    "db:migrate": "pnpm --filter @timeflow/api db:migrate",
+    "db:seed": "pnpm --filter @timeflow/api db:seed",
+    "db:studio": "pnpm --filter @timeflow/api db:studio"
+  },
+  "devDependencies": {
+    "eslint": "^9.17.0",
+    "prettier": "^3.4.2",
+    "turbo": "^2.3.3",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.18.2",
+    "eslint-config-prettier": "^9.1.0"
+  }
+}

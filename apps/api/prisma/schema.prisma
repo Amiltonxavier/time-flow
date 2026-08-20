@@ -1,0 +1,565 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------
+
+enum OrganizationStatus {
+  ACTIVE
+  SUSPENDED
+  ARCHIVED
+}
+
+enum UserStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+  INACTIVE
+}
+
+enum PersonStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum CalendarStatus {
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+}
+
+enum CalendarType {
+  INSTITUTIONAL
+  PROFESSIONAL
+  PERSONAL
+  OTHER
+}
+
+enum EventType {
+  MEETING
+  AUDIENCE
+  VISIT
+  TRAVEL
+  LUNCH
+  CEREMONY
+  CONFERENCE
+  INTERVIEW
+  PRESENTATION
+  DISPATCH
+  CALL
+  TRAINING
+  APPOINTMENT
+  PERSONAL
+  INSTITUTIONAL
+  BLOCK
+  RESERVED_TIME
+  OTHER
+}
+
+enum EventStatus {
+  DRAFT
+  REQUESTED
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum EventPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum ParticipantType {
+  INTERNAL
+  PERSON
+  EXTERNAL
+  GUEST
+}
+
+enum ParticipantStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  TENTATIVE
+}
+
+enum LocationType {
+  ROOM
+  OFFICE
+  AUDITORIUM
+  EXTERNAL
+  ONLINE
+  OTHER
+}
+
+enum MeetingRequestStatus {
+  PENDING
+  APPROVED
+  DECLINED
+  CANCELLED
+  EXPIRED
+}
+
+enum HistoryAction {
+  EVENT_CREATED
+  EVENT_UPDATED
+  EVENT_CONFIRMED
+  EVENT_POSTPONED
+  EVENT_RESCHEDULED
+  EVENT_CANCELLED
+  EVENT_COMPLETED
+  EVENT_STARTED
+  EVENT_RESTORED
+  PARTICIPANT_ADDED
+  PARTICIPANT_UPDATED
+  PARTICIPANT_REMOVED
+  MEETING_REQUEST_CREATED
+  MEETING_REQUEST_APPROVED
+  MEETING_REQUEST_DECLINED
+}
+
+// ---------------------------------------------------------------
+// Organization — raiz do multi-tenancy
+// ---------------------------------------------------------------
+
+model Organization {
+  id        String             @id @default(uuid())
+  name      String
+  slug      String             @unique
+  timezone  String             @default("UTC")
+  status    OrganizationStatus @default(ACTIVE)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+  deletedAt DateTime?
+
+  users                   User[]
+  roles                   Role[]
+  people                  Person[]
+  calendars               Calendar[]
+  events                  Event[]
+  locations               Location[]
+  participants            Participant[]
+  meetingRequests         MeetingRequest[]
+  eventHistories          EventHistory[]
+  auditLogs               AuditLog[]
+  sessions                Session[]
+  workingHours            WorkingHours[]
+}
+
+// ---------------------------------------------------------------
+// Users — quem acede ao sistema (User ≠ Person)
+// ---------------------------------------------------------------
+
+model User {
+  id                  String     @id @default(uuid())
+  organizationId      String
+  name                String
+  email               String
+  passwordHash        String
+  status              UserStatus @default(PENDING)
+  emailVerifiedAt     DateTime?
+  lastLoginAt         DateTime?
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
+  deletedAt           DateTime?
+
+  organization            Organization          @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  roles                   UserRole[]
+  sessions                Session[]
+  passwordResetTokens     PasswordResetToken[]
+  emailVerificationTokens EmailVerificationToken[]
+  calendarAccesses        CalendarAccess[]
+  auditLogs               AuditLog[]
+  createdPeople           Person[]              @relation("PersonCreatedBy")
+  createdEvents           Event[]               @relation("EventCreatedBy")
+  cancelledEvents         Event[]               @relation("EventCancelledBy")
+  completedEvents         Event[]               @relation("EventCompletedBy")
+  requestedMeetingRequests MeetingRequest[]     @relation("MeetingRequestRequester")
+  decidedMeetingRequests  MeetingRequest[]      @relation("MeetingRequestDecidedBy")
+  eventHistories          EventHistory[]
+
+  @@unique([organizationId, email])
+  @@index([email])
+  @@index([organizationId, status])
+}
+
+// ---------------------------------------------------------------
+// RBAC
+// ---------------------------------------------------------------
+
+model Role {
+  id             String   @id @default(uuid())
+  organizationId String
+  name           String
+  key            String
+  description    String?
+  isSystem       Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  users        UserRole[]
+  permissions  RolePermission[]
+
+  @@unique([organizationId, key])
+  @@index([organizationId])
+}
+
+model Permission {
+  id          String  @id @default(uuid())
+  key         String  @unique
+  name        String
+  description String?
+  module      String
+  category    String
+
+  roles RolePermission[]
+}
+
+model UserRole {
+  userId     String
+  roleId     String
+  assignedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+// ---------------------------------------------------------------
+// People — pessoas cujas agendas são geridas
+// ---------------------------------------------------------------
+
+model Person {
+  id             String       @id @default(uuid())
+  organizationId String
+  name           String
+  title          String?
+  email          String?
+  phone          String?
+  timezone       String       @default("UTC")
+  status         PersonStatus @default(ACTIVE)
+  createdBy      String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  deletedAt      DateTime?
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  creator      User?        @relation("PersonCreatedBy", fields: [createdBy], references: [id], onDelete: SetNull)
+  calendars    Calendar[]
+  participants Participant[]
+
+  @@index([organizationId, name])
+  @@index([organizationId, status])
+}
+
+// ---------------------------------------------------------------
+// Calendars — a linha temporal ocupável
+// ---------------------------------------------------------------
+
+model Calendar {
+  id             String         @id @default(uuid())
+  organizationId String
+  personId       String
+  name           String
+  type           CalendarType   @default(PROFESSIONAL)
+  timezone       String         @default("UTC")
+  color          String?
+  isDefault      Boolean        @default(false)
+  settings       Json?
+  status         CalendarStatus @default(ACTIVE)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  deletedAt      DateTime?
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  person       Person            @relation(fields: [personId], references: [id], onDelete: Restrict)
+  events       Event[]
+  accesses     CalendarAccess[]
+  workingHours WorkingHours[]
+  meetingRequests MeetingRequest[]
+
+  @@index([organizationId, personId])
+  @@index([personId, status])
+}
+
+// Permissões por agenda (escopo): Maria pode gerir a agenda do Director,
+// mas não necessariamente a do Presidente.
+model CalendarAccess {
+  id         String   @id @default(uuid())
+  calendarId String
+  userId     String
+  scope      String   @default("read") // "read" | "write"
+  grantedBy  String?
+  createdAt  DateTime @default(now())
+
+  calendar Calendar @relation(fields: [calendarId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([calendarId, userId])
+  @@index([userId])
+}
+
+// Horário de trabalho por dia da semana (1 = Segunda ... 7 = Domingo)
+model WorkingHours {
+  id             String   @id @default(uuid())
+  organizationId String
+  calendarId     String
+  dayOfWeek      Int
+  startMinutes   Int
+  endMinutes     Int
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  calendar     Calendar     @relation(fields: [calendarId], references: [id], onDelete: Cascade)
+
+  @@unique([calendarId, dayOfWeek])
+}
+
+// ---------------------------------------------------------------
+// Events — entidade central: qualquer compromisso que ocupa tempo
+// ---------------------------------------------------------------
+
+model Event {
+  id                String         @id @default(uuid())
+  organizationId    String
+  calendarId        String
+  locationId        String?
+  title             String
+  description       String?
+  type              EventType
+  status            EventStatus    @default(DRAFT)
+  startAt           DateTime
+  endAt             DateTime
+  estimatedDuration Int?
+  preparationMargin Int            @default(0)
+  delayMargin       Int            @default(0)
+  closingMargin     Int            @default(0)
+  priority          EventPriority  @default(NORMAL)
+  isPrivate         Boolean        @default(false)
+  allowsOverlap     Boolean        @default(false)
+  cancellationReason String?
+  postponeReason    String?
+  rescheduleReason  String?
+  cancelledAt       DateTime?
+  cancelledBy       String?
+  completedAt       DateTime?
+  completedBy       String?
+  version           Int            @default(1)
+  createdBy         String?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  deletedAt         DateTime?
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  calendar     Calendar      @relation(fields: [calendarId], references: [id], onDelete: Restrict)
+  location     Location?     @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  creator      User?         @relation("EventCreatedBy", fields: [createdBy], references: [id], onDelete: SetNull)
+  cancelledByUser User?      @relation("EventCancelledBy", fields: [cancelledBy], references: [id], onDelete: SetNull)
+  completedByUser User?      @relation("EventCompletedBy", fields: [completedBy], references: [id], onDelete: SetNull)
+  participants Participant[]
+  history      EventHistory[]
+  meetingRequest MeetingRequest?
+
+  @@index([organizationId, calendarId, status, startAt])
+  @@index([organizationId, startAt, endAt])
+  @@index([calendarId, status, startAt])
+  @@index([organizationId, status])
+}
+
+// ---------------------------------------------------------------
+// Participants
+// ---------------------------------------------------------------
+
+model Participant {
+  id             String            @id @default(uuid())
+  organizationId String
+  eventId        String
+  personId       String?
+  name           String?
+  email          String?
+  type           ParticipantType   @default(GUEST)
+  role           String?
+  status         ParticipantStatus @default(PENDING)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  event        Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  person       Person?      @relation(fields: [personId], references: [id], onDelete: SetNull)
+
+  @@unique([eventId, personId])
+  @@unique([eventId, email])
+  @@index([organizationId, eventId])
+}
+
+// ---------------------------------------------------------------
+// Locations
+// ---------------------------------------------------------------
+
+model Location {
+  id             String       @id @default(uuid())
+  organizationId String
+  name           String
+  type           LocationType @default(OTHER)
+  address        String?
+  capacity       Int?
+  isActive       Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  deletedAt      DateTime?
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  events        Event[]
+
+  @@index([organizationId, name])
+}
+
+// ---------------------------------------------------------------
+// Meeting Requests — funcionalidade específica de reuniões
+// ---------------------------------------------------------------
+
+model MeetingRequest {
+  id               String               @id @default(uuid())
+  organizationId   String
+  requesterId      String
+  calendarId       String
+  eventId          String?              @unique
+  title            String
+  description      String?
+  requestedStartAt DateTime
+  requestedEndAt   DateTime
+  suggestedSlots   Json?
+  status           MeetingRequestStatus @default(PENDING)
+  decisionReason   String?
+  decidedBy        String?
+  decidedAt        DateTime?
+  expiresAt        DateTime?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  requester    User         @relation("MeetingRequestRequester", fields: [requesterId], references: [id], onDelete: Restrict)
+  calendar     Calendar     @relation(fields: [calendarId], references: [id], onDelete: Restrict)
+  event        Event?       @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  decider      User?        @relation("MeetingRequestDecidedBy", fields: [decidedBy], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, status])
+  @@index([calendarId, status])
+}
+
+// ---------------------------------------------------------------
+// History & Audit
+// ---------------------------------------------------------------
+
+model EventHistory {
+  id             String        @id @default(uuid())
+  organizationId String
+  eventId        String
+  actorId        String?
+  action         HistoryAction
+  fromJson       Json?
+  toJson         Json?
+  reason         String?
+  createdAt      DateTime      @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  event        Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  actor        User?        @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([eventId, createdAt])
+  @@index([organizationId, createdAt])
+}
+
+model AuditLog {
+  id             String   @id @default(uuid())
+  organizationId String
+  actorId        String?
+  action         String
+  resource       String
+  resourceId     String?
+  metadata       Json?
+  ip             String?
+  userAgent      String?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  actor        User?        @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([resource, resourceId])
+  @@index([actorId])
+}
+
+// ---------------------------------------------------------------
+// Sessions (refresh tokens rotativos) & tokens temporários
+// ---------------------------------------------------------------
+
+model Session {
+  id               String   @id @default(uuid())
+  userId           String
+  organizationId   String
+  refreshTokenHash String   @unique
+  userAgent        String?
+  ip               String?
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  replacedById     String?
+  createdAt        DateTime @default(now())
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model EmailVerificationToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}

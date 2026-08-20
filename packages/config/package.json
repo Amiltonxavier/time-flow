@@ -1,0 +1,17 @@
+{
+  "name": "@timeflow/config",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Configurações partilhadas do monorepo (tsconfig, eslint, prettier)",
+  "exports": {
+    "./eslint": "./eslint.config.mjs",
+    "./prettier": "./prettier.config.mjs",
+    "./tsconfig": "./tsconfig.base.json"
+  },
+  "dependencies": {
+    "@eslint/js": "^9.17.0",
+    "eslint-config-prettier": "^9.1.0",
+    "typescript-eslint": "^8.18.2"
+  }
+}
