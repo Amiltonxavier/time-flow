@@ -1,6 +1,6 @@
 # Prompt 4 — Ferramentas e stack do front-end
 
-> Este documento define a stack tecnológica a usar. Leia também: [01 — Funcionamento e regras de negócio](01-funcionamento-regras-negocio.md), [02 — Integração com a API](02-integracao-api.md), [03 — UI/UX](03-ui-ux.md), [05 — Plano de implementação](05-plano-implementacao.md).
+> Este documento define a stack tecnológica a usar. Leia também: [01 — Funcionamento e regras de negócio](01-funcionamento-regras-negocio.md), [02 — Integração com a API](02-integracao-api.md), [03 — UI/UX](03-ui-ux.md), [05 — Plano de implementação](05-plano-implementacao.md), [06 — Arquitetura](06-arquitetura.md), [07 — Regras do projeto](07-regras-do-projeto.md).
 
 ---
 
@@ -12,14 +12,16 @@ Implementa o front-end da TimeFlow usando **exatamente** esta stack. Não adicio
 
 | Categoria | Escolha | Versão | Justificação |
 | --------- | ------- | ------ | ------------ |
-| Framework | **React 19** + **Vite 6** (SPA) | ^19 / ^6 | Rápido, tipado, ecossistema maduro. |
+| Framework | **React 19** + **Vite 8** (SPA) | ^19 / ^8 | Rápido, tipado, ecossistema maduro. |
 | Linguagem | **TypeScript** (strict) | ^5.7 | Segurança de tipos em toda a app. |
 | Roteamento | **TanStack Router** (ou React Router v7) | latest | Tipado, data loaders, guards de rota. |
 | Estado servidor | **TanStack Query** | ^5 | Cache, invalidação, retry, paginação. |
 | Estado cliente | **Zustand** | ^5 | Sessão, preferências de UI (vista/agenda/fuso). |
 | Formulários | **react-hook-form** + **Zod** | ^7 / ^4 | Validação em tempo real partilhável com a API. |
-| Estilos | **Tailwind CSS** + **shadcn/ui** | ^3 / latest | Design system consistente, acessível. |
+| Estilos | **Tailwind CSS** + primitivas **Radix UI** e **Base UI** | ^3 / latest | Design system próprio, consistente e acessível, construído sobre primitivas headless. |
 | Datas | **date-fns** + `Intl` | ^3 | UTC→local, formato PT-PT. |
+| Cookies | **js-cookie** | ^3 | Gestão de cookies (refresh token, preferências de sessão) com `SameSite`/`Secure`. |
+| PDF | **jsPDF** (+ `jspdf-autotable` se tabelas) | ^3 | Exportação de agenda do dia, eventos e relatórios em PDF. |
 | HTTP | **fetch** nativo (wrapper) ou **axios** | — | Camada única com interceptores. |
 | JWT decode | **jwt-decode** | ^4 | Ler `exp`/papéis do access token. |
 | Ícones | **lucide-react** | latest | Linha consistente, leve. |
@@ -43,7 +45,7 @@ apps/web/
         mutations.ts  # mutações + invalidação
         components/   # componentes específicos da feature
         schemas.ts    # schemas Zod do feature (refletem a API)
-    components/     # UI reutilizável (shadcn/ui + domain components)
+    components/     # UI reutilizável (primitivas estilizadas + componentes de domínio)
     lib/            # api client, session store, utils (date, format)
     styles/
   tests/            # unit + e2e (Playwright)
@@ -58,9 +60,30 @@ Regras de dependência: `features` usam `lib` e `components`; nunca o inverso. `
 2. Adicionar ao `pnpm-workspace.yaml` (já existe) — `apps/web` é automaticamente um workspace.
 3. Adicionar ao **turbo.json** do monorepo as tarefas do web (`dev`, `build`, `lint`, `typecheck`, `test`).
 4. `eslint.config.mjs` do web reutilizando `@timeflow/config/eslint` (padrão do repo — ver `apps/api/eslint.config.mjs`).
-5. Tailwind + shadcn/ui (init), configurar tokens de design (Prompt 3).
+5. Tailwind + primitivas Radix UI/Base UI, configurar tokens de design (Prompt 3) e criar os componentes-base estilizados do design system (Button, Input, Dialog, Table, etc.).
 6. `.env.example`: `VITE_API_URL=http://localhost:3000`, `VITE_APP_NAME=TimeFlow`, `VITE_SWAGGER_URL=http://localhost:3000/docs`.
 7. Proxy de dev (opcional): `/api` → `http://localhost:3000` no `vite.config.ts` para evitar CORS em dev.
+
+## Primitivas de UI (Radix UI e Base UI)
+
+- **Radix UI** (`@radix-ui/react-*`): primitivas headless maduras — Dialog, Popover, Dropdown Menu, Select, Tooltip, Toast, Tabs, Switch, Checkbox, Label, Progress, Slider, Separator, Collapsible, Sheet/Drawer (via Dialog primitives).
+- **Base UI** (`@base-ui-components/react`): alternativa moderna e totalmente unstyled (MUI) — usar quando a API do componente for mais limpa (ex.: Select/Listbox, Menu, NumberField, Field para formulários).
+- **Regra de uso**: escolher **uma** biblioteca por componente-base e mantê-la (não misturar Radix e Base UI no mesmo componente); a decisão fica documentada no componente.
+- **Nada de copy-paste de componentes externos (shadcn/ui ou similar)** — o design system é construído internamente estilizando as primitivas com Tailwind, com tokens de design próprios.
+- **Componentes de formulário**: react-hook-form integra com primitivas via `useController`/`ref` — criar wrappers (`lib/forms` ou `components/form`) para Input/Select/Checkbox ligados ao RHF.
+
+## Cookies (js-cookie)
+
+- **Refresh token**: guardar em cookie (`tf_refresh_token`) com `SameSite=Lax` (ou `Strict`), `Secure` em produção e `path=/`; ler via **js-cookie**; apagar no logout/logout-all.
+- **Preferências de sessão** (opcional): fuso horário escolhido, vista da agenda preferida.
+- O access token **nunca** vai para cookie/localStorage — apenas memória (variável/estado).
+- Limpeza de cookies em `/login?reason=session-expired`.
+
+## Geração de PDF (jsPDF)
+
+- **Casos de uso**: exportar agenda do dia/semana, detalhe de evento, lista de eventos por período, pedidos pendentes.
+- **Convenções**: helper único em `lib/pdf.ts` (cabeçalho com organização/logo, datas PT-PT, tabelas via `jspdf-autotable`, paginação); cada exportador vive na respetiva feature (`features/calendar/pdf.ts`, etc.).
+- **Testes obrigatórios** (ver 07 — Regra 22): validar existência do ficheiro, formato (PDF/A), conteúdo essencial e dados gerados.
 
 ## Regras de implementação
 
@@ -108,6 +131,9 @@ Regras de dependência: `features` usam `lib` e `components`; nunca o inverso. `
 
 - Redux, MobX (usar Zustand).
 - Next.js/Nuxt (é SPA Vite).
+- **shadcn/ui e qualquer CLI/copy-paste de componentes** — o design system é interno, sobre Radix UI e Base UI.
 - Axios obrigatório? Não — fetch wrapper basta (axios só se preferência do autor).
 - Bibliotecas de calendário pesadas (FullCalendar etc.) — implementar timeline própria com componentes do design system; se necessário justificar.
 - i18n multi-idioma — apenas PT-PT por agora (estrutura pronta para expandir se desejado).
+- Outras bibliotecas de cookies (universal-cookie) — usar **js-cookie**.
+- Bibliotecas de PDF alternativas (pdfmake, react-pdf) — usar **jsPDF**. Para formulários/pdf preenchíveis, reavaliar com justificação.

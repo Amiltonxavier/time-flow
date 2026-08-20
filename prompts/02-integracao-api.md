@@ -1,6 +1,6 @@
 # Prompt 2 — Integração com a API TimeFlow
 
-> Este documento define como o front-end comunica com a API. Leia também: [01 — Funcionamento e regras de negócio](01-funcionamento-regras-negocio.md), [03 — UI/UX](03-ui-ux.md), [04 — Ferramentas e stack](04-ferramentas-stack.md), [05 — Plano de implementação](05-plano-implementacao.md).
+> Este documento define como o front-end comunica com a API. Leia também: [01 — Funcionamento e regras de negócio](01-funcionamento-regras-negocio.md), [03 — UI/UX](03-ui-ux.md), [04 — Ferramentas e stack](04-ferramentas-stack.md), [05 — Plano de implementação](05-plano-implementacao.md), [06 — Arquitetura](06-arquitetura.md), [07 — Regras do projeto](07-regras-do-projeto.md).
 
 ---
 
@@ -58,7 +58,8 @@ GET  /api/v1/auth/me              (auth) → perfil + papéis
 
 **Gestão de sessão (obrigatória):**
 
-- Guardar `accessToken` em memória (variável/estado); `refreshToken` em `localStorage` (chave `tf.refreshToken`) — o access token **nunca** vai para localStorage/sessionStorage.
+- Guardar `accessToken` em memória (variável/estado) — **nunca** em cookie ou localStorage/sessionStorage.
+- Guardar `refreshToken` em cookie (`tf_refresh_token`) via **js-cookie** (ver [04 — Ferramentas](04-ferramentas-stack.md)): `SameSite=Lax` (ou `Strict`), `Secure` em produção, `path=/`.
 - Renovação silenciosa: antes de expirar (ou no 401), chamar `/refresh`; fila única de refresh (sem corridas concorrentes); atualizar UI sem interrupção.
 - Payload do access token (JWT): `sub` (userId), `organizationId`, `email`, `name`, `roles[]`, `exp`. Decodificar com `jwt-decode` para leitura de `exp` e papéis — mas o perfil canónico vem de `/auth/me`.
 - Logout em todos os separadores (evento `storage` para revogar sessão noutras abas).

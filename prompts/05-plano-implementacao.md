@@ -1,6 +1,6 @@
 # Prompt 5 — Arquitetura e plano de implementação do front-end
 
-> Este documento define a ordem de trabalho e os critérios de aceitação. Leia também: [01 — Funcionamento e regras de negócio](01-funcionamento-regras-negocio.md), [02 — Integração com a API](02-integracao-api.md), [03 — UI/UX](03-ui-ux.md), [04 — Ferramentas e stack](04-ferramentas-stack.md).
+> Este documento define a ordem de trabalho e os critérios de aceitação. Leia também: [01 — Funcionamento e regras de negócio](01-funcionamento-regras-negocio.md), [02 — Integração com a API](02-integracao-api.md), [03 — UI/UX](03-ui-ux.md), [04 — Ferramentas e stack](04-ferramentas-stack.md), [06 — Arquitetura](06-arquitetura.md), [07 — Regras do projeto](07-regras-do-projeto.md).
 
 ---
 
@@ -13,7 +13,7 @@ Implementa o front-end da TimeFlow em **fases incrementais** (cada fase termina 
 **Objetivo**: apps/web a correr, ligado ao backend.
 
 - [ ] Scaffold React + Vite + TS strict em `apps/web` (ver Prompt 4).
-- [ ] Tailwind + shadcn/ui configurados com tokens de design.
+- [ ] Tailwind + primitivas Radix UI/Base UI configurados com tokens de design (design system interno).
 - [ ] Router com rotas vazias por ecrã; layout shell (Sidebar + Header) com navegação por papel.
 - [ ] TanStack Query client + Zustand (session store) + api client com interceptores (auth, erro, 401/refresh, 429).
 - [ ] `.env.example` + proxy dev.
@@ -82,6 +82,7 @@ Implementa o front-end da TimeFlow em **fases incrementais** (cada fase termina 
 - [ ] Skeletons/estados vazio/erro em todas as páginas.
 - [ ] Dark mode opcional.
 - [ ] Testes e2e completos (login, criar/conflito/postergar, aprovação, isolamento de tenant).
+- [ ] Exportação PDF (jsPDF): agenda do dia/semana, detalhe de evento, listas — com testes de ficheiro/forma (Regra 22).
 - [ ] Dockerfile/estático de produção (`vite build` → servido estático; documentar como servir junto da API ou separado).
 - [ ] README do front-end e atualização do README raiz (rota de dev `pnpm dev`).
 
@@ -99,6 +100,6 @@ Implementa o front-end da TimeFlow em **fases incrementais** (cada fase termina 
 
 ## Riscos e decisões a validar
 
-- **Timeline própria vs biblioteca de calendário** — começar com timeline própria (shadcn/ui); se a complexidade (arrastar, sobreposição visual) explodir, avaliar `react-big-calendar` — decisão a rever na Fase 2.
+- **Timeline própria vs biblioteca de calendário** — começar com timeline própria (design system interno sobre Radix/Base UI); se a complexidade (arrastar, sobreposição visual) explodir, avaliar `react-big-calendar` — decisão a rever na Fase 2.
 - **Rotas partilhadas com o backend** — o front dev usa proxy para `:3000`; em produção servir estático atrás de um gateway/reverso que encaminha `/api` e `/docs`.
 - **Desfasamento de contratos** — consultar sempre `/docs` da API; ao detetar divergência, corrigir o front (o backend é a fonte da verdade nesta fase).

@@ -1,6 +1,6 @@
 # Prompt 1 — Funcionamento e regras de negócio da TimeFlow
 
-> Este documento descreve o domínio e as regras de negócio da plataforma. Serve de base para construir o front-end. Leia também: [02 — Integração com a API](02-integracao-api.md), [03 — UI/UX](03-ui-ux.md), [04 — Ferramentas e stack](04-ferramentas-stack.md), [05 — Plano de implementação](05-plano-implementacao.md).
+> Este documento descreve o domínio e as regras de negócio da plataforma. Serve de base para construir o front-end. Leia também: [02 — Integração com a API](02-integracao-api.md), [03 — UI/UX](03-ui-ux.md), [04 — Ferramentas e stack](04-ferramentas-stack.md), [05 — Plano de implementação](05-plano-implementacao.md), [06 — Arquitetura](06-arquitetura.md), [07 — Regras do projeto](07-regras-do-projeto.md).
 
 ---
 

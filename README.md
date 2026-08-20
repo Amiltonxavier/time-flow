@@ -25,8 +25,10 @@ Prompts completos (para agentes de IA / equipa) em [`prompts/`](prompts/):
 | [01 — Funcionamento e regras de negócio](prompts/01-funcionamento-regras-negocio.md) | Domínio, máquina de estados, ocupação, conflitos, pedidos, papéis |
 | [02 — Integração com a API](prompts/02-integracao-api.md) | Contratos, endpoints, autenticação, erros, estado dos dados |
 | [03 — UI/UX](prompts/03-ui-ux.md) | Ecrãs, interações, design system, acessibilidade, PT-PT |
-| [04 — Ferramentas e stack](prompts/04-ferramentas-stack.md) | React+Vite, TanStack Query, Zustand, Tailwind, shadcn/ui, testes |
+| [04 — Ferramentas e stack](prompts/04-ferramentas-stack.md) | React+Vite, TanStack Query, Zustand, Tailwind, Radix UI + Base UI, js-cookie, jsPDF, testes |
 | [05 — Plano de implementação](prompts/05-plano-implementacao.md) | Fases, critérios de aceitação, riscos |
+| [06 — Arquitetura](prompts/06-arquitetura.md) | Feature-Driven Architecture, camadas, fluxo de dados, decisões |
+| [07 — Regras do projeto](prompts/07-regras-do-projeto.md) | 25 regras obrigatórias de arquitetura, código, testes e documentação |
 
 ## Stack
 

@@ -1,6 +1,6 @@
 # Prompt 3 — UI/UX da TimeFlow
 
-> Este documento define o design de interação, ecrãs e componentes. Leia também: [01 — Funcionamento e regras de negócio](01-funcionamento-regras-negocio.md), [02 — Integração com a API](02-integracao-api.md), [04 — Ferramentas e stack](04-ferramentas-stack.md), [05 — Plano de implementação](05-plano-implementacao.md).
+> Este documento define o design de interação, ecrãs e componentes. Leia também: [01 — Funcionamento e regras de negócio](01-funcionamento-regras-negocio.md), [02 — Integração com a API](02-integracao-api.md), [04 — Ferramentas e stack](04-ferramentas-stack.md), [05 — Plano de implementação](05-plano-implementacao.md), [06 — Arquitetura](06-arquitetura.md), [07 — Regras do projeto](07-regras-do-projeto.md).
 
 ---
 
@@ -133,7 +133,7 @@ Campos: Agenda (select), Título, Tipo (select com ícones), Local, Início/Fim 
 
 ## Design system
 
-- Componentes base (shadcn/ui): Button, Input, Select, Dialog, Drawer/Sheet, Table, Badge, Card, Tabs, Toast, Tooltip, Dropdown, Skeleton, Calendar (date picker), Popover.
+- Componentes base do design system (primitivas **Radix UI** + **Base UI** estilizadas com Tailwind — ver [04 — Ferramentas](04-ferramentas-stack.md)): Button, Input, Select, Dialog, Drawer/Sheet, Table, Badge, Card, Tabs, Toast, Tooltip, Dropdown, Skeleton, Calendar (date picker), Popover.
 - Tokens de design (Tailwind CSS variables): `--background`, `--foreground`, `--primary`, `--destructive`, `--muted`, `--border`, etc.
 - Nomes de entidades em PT na UI mas **sempre** valores-enum em inglês na API (`type: "MEETING"` → rótulo "Reunião").
 
