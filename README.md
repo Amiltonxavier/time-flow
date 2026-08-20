@@ -2,6 +2,20 @@
 
 Plataforma profissional de gestão de agendas e linha temporal. O **evento** é a entidade central; a **reunião** é uma especialização (`Event.type = MEETING`). Backend em Fastify + TypeScript + Prisma + Redis, organizado como monorepo pnpm/Turborepo.
 
+## Documentação de workflows
+
+Explicação detalhada de cada fluxo da aplicação em [`docs/`](docs/):
+
+| Doc                                              | Conteúdo                                            |
+| ------------------------------------------------ | --------------------------------------------------- |
+| [00 — Visão geral e arquitetura](docs/00-visao-geral.md) | Arquitetura, módulos e conceitos transversais |
+| [01 — Fluxo de autenticação](docs/01-fluxo-autenticacao.md) | Registo, login, refresh, logout, password |
+| [02 — Ciclo de vida dos eventos](docs/02-fluxo-eventos.md) | Estados, ocupação, margens, conflitos, postergar/reagendar |
+| [03 — Agendamento e disponibilidade](docs/03-fluxo-agendamento.md) | Janelas livres, slots, verificação de conflito |
+| [04 — Pedidos de reunião](docs/04-fluxo-pedidos-reuniao.md) | Aprovação com lock, recusa, reagendamento, expiração |
+| [05 — Multi-tenancy e RBAC](docs/05-multitenancy-rbac.md) | Isolamento por organização, papéis e permissões |
+| [06 — Auditoria](docs/06-auditoria.md) | Ações registadas e como consultar |
+
 ## Stack
 
 | Camada      | Tecnologia                                        |
