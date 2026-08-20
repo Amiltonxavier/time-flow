@@ -125,7 +125,7 @@ Campos: Agenda (select), Título, Tipo (select com ícones), Local, Início/Fim 
 ## Interações e micro-detalhes
 
 - Teclas: `N` novo evento (na agenda), `Esc` fecha modais/drawers, `T` hoje, setas ◀ ▶ dias.
-- Toast/banner para sucessos ("Evento criado", "Pedido aprovado — evento criado").
+- Toast (Sonner)/banner para sucessos ("Evento criado", "Pedido aprovado — evento criado") e erros com ação quando aplicável.
 - Confirmações destrutivas (cancelar evento, recusar pedido, apagar pessoa) com diálogo e motivo quando aplicável.
 - Badges de estado com cores fixas e texto PT: Rascunho, Solicitado, Confirmado, Em curso, Concluído, Cancelado, Não compareceu; pedidos: Pendente, Aprovado, Recusado, Cancelado, Expirado.
 - Datas formatadas com `Intl.DateTimeFormat('pt-PT')` (dd/MM/yyyy, HH:mm, "segunda-feira, 20 de agosto").
@@ -133,7 +133,7 @@ Campos: Agenda (select), Título, Tipo (select com ícones), Local, Início/Fim 
 
 ## Design system
 
-- Componentes base do design system (primitivas **Radix UI** + **Base UI** estilizadas com Tailwind — ver [04 — Ferramentas](04-ferramentas-stack.md)): Button, Input, Select, Dialog, Drawer/Sheet, Table, Badge, Card, Tabs, Toast, Tooltip, Dropdown, Skeleton, Calendar (date picker), Popover.
+- Componentes base do design system (primitivas **Radix UI** + **Base UI** estilizadas com Tailwind — ver [04 — Ferramentas](04-ferramentas-stack.md)): Button, Input, Select, Dialog, Drawer/Sheet, Table (base; tabelas ricas com **DataTables**), Badge, Card, Tabs, Tooltip, Dropdown, Skeleton, Calendar (date picker), Popover; **toasts via Sonner**.
 - Tokens de design (Tailwind CSS variables): `--background`, `--foreground`, `--primary`, `--destructive`, `--muted`, `--border`, etc.
 - Nomes de entidades em PT na UI mas **sempre** valores-enum em inglês na API (`type: "MEETING"` → rótulo "Reunião").
 

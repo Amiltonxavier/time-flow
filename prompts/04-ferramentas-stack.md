@@ -19,6 +19,8 @@ Implementa o front-end da TimeFlow usando **exatamente** esta stack. Não adicio
 | Estado cliente | **Zustand** | ^5 | Sessão, preferências de UI (vista/agenda/fuso). |
 | Formulários | **react-hook-form** + **Zod** | ^7 / ^4 | Validação em tempo real partilhável com a API. |
 | Estilos | **Tailwind CSS** + primitivas **Radix UI** e **Base UI** | ^3 / latest | Design system próprio, consistente e acessível, construído sobre primitivas headless. |
+| Toasts | **Sonner** | ^1 | Toasts/banners elegantes e acessíveis (rico em features, leve) — padrão para feedback de ações. |
+| Tabelas | **DataTables** (React: `datatables.net-react`) | ^2 | Tabelas ricas: ordenação, pesquisa, paginação, seleção e exportação (CSV/PDF) — ver secção abaixo. |
 | Datas | **date-fns** + `Intl` | ^3 | UTC→local, formato PT-PT. |
 | Cookies | **js-cookie** | ^3 | Gestão de cookies (refresh token, preferências de sessão) com `SameSite`/`Secure`. |
 | PDF | **jsPDF** (+ `jspdf-autotable` se tabelas) | ^3 | Exportação de agenda do dia, eventos e relatórios em PDF. |
@@ -71,6 +73,66 @@ Regras de dependência: `features` usam `lib` e `components`; nunca o inverso. `
 - **Regra de uso**: escolher **uma** biblioteca por componente-base e mantê-la (não misturar Radix e Base UI no mesmo componente); a decisão fica documentada no componente.
 - **Nada de copy-paste de componentes externos (shadcn/ui ou similar)** — o design system é construído internamente estilizando as primitivas com Tailwind, com tokens de design próprios.
 - **Componentes de formulário**: react-hook-form integra com primitivas via `useController`/`ref` — criar wrappers (`lib/forms` ou `components/form`) para Input/Select/Checkbox ligados ao RHF.
+
+## Toasts (Sonner)
+
+- **Instalação**: `sonner` (componente `<Toaster />` + função `toast()`); estilizado com Tailwind para seguir o design system.
+- **Padrões de uso**:
+  - Sucesso: `toast.success("Evento criado")` — após mutações concluídas.
+  - Erro: `toast.error(message, { description: error.code })` — tratado centralmente no wrapper de mutações (uma única fonte de verdade, Regra 15).
+  - `EVENT_CONFLICT` / `EVENT_CONCURRENT_MODIFICATION` → toast de erro com **ação** ("Ver conflitos" / "Recarregar").
+  - Ações assíncronas: `toast.promise(...)` com estados loading/sucesso/erro.
+  - Aprovação de pedido de reunião: toast com ação de navegação para o evento criado.
+- **Posicionamento**: `position="bottom-right"`; `richColors` alinhado à paleta semântica (sucesso/aviso/erro).
+- Alternativas proibidas: react-hot-toast, react-toastify, Radix Toast (usar Sonner; é construído sobre Radix e cobre o caso).
+
+## Tabelas (DataTables React)
+
+- **Referência**: <https://datatables.net/manual/components/react/>
+- **Instalação**:
+  ```jsonc
+  {
+    "dependencies": {
+      "datatables.net-react": "^2.x",       // componente React oficial
+      "datatables.net-dt": "^2.x",          // estilos base (DataTables)
+      "datatables.net-buttons": "^2.x",     // exportar CSV/PDF/Excel
+      "datatables.net-select": "^2.x",      // seleção de linhas (se necessário)
+      "datatables.net-plugins": "^2.x"      // plugins (formatação, etc.)
+    }
+  }
+  ```
+- **Uso mínimo**:
+  ```tsx
+  import DataTable from "datatables.net-react";
+  import DataTablesCore from "datatables.net-dt";
+  import "datatables.net-buttons"; // extensões importadas junto com o core
+
+  DataTable.use(DataTablesCore);
+
+  export function EventsTable({ rows }: { rows: EventRow[] }) {
+    return (
+      <DataTable
+        data={rows}
+        columns={[...]}          // colunas com renderizadores (badges, datas PT-PT)
+        options={{               // ver opções do DataTables
+          pageLength: 20,
+          language: { url: "//cdn.datatables.net/plug-ins/2.x/i18n/pt-PT.json" },
+          buttons: ["csvHtml5", "pdfHtml5"],  // exportação
+          select: true,          // se aplicável
+          order: [[0, "desc"]],
+        }}
+      />
+    );
+  }
+  ```
+- **Integração com a API (server-side ou client-side)**:
+  - Listas paginadas da API (`meta.page/limit/total`) → `serverSide: true` com callback `ajax` mapeando a resposta `{ rows, meta }` para o formato DataTables (`recordsTotal`, `recordsFiltered`, `data`) — transformação **única** num helper `lib/datatables.ts` (Regra 15).
+  - Listas pequenas carregadas via TanStack Query → renderização client-side (`data={rows}`) com a ordenação/pesquisa do DataTables.
+  - Datas: usar plugin/coluna própria formatando com `date-fns` (PT-PT); enums → rótulos PT (`lib/enums.ts`).
+- **Onde usar**: listas ricas — Eventos (lista/filtros), Pessoas, Locais, Utilizadores, Auditoria, Pedidos de reunião.
+- **Wrapper partilhado**: criar `shared/components/data-table.tsx` com as configurações padrão (i18n PT, buttons, estilos Tailwind) para não repetir configuração em cada feature (Regra 16).
+- **Testes obrigatórios** (Regra 22): exportação CSV/PDF deve ter testes de saída (existência do ficheiro, formato, conteúdo).
+- Alternativas proibidas: react-table/TanStack Table (só se justificar muito bem — o DataTables cobre ordenação/pesquisa/paginação/exportação); tabelas manuais para listas ricas.
 
 ## Cookies (js-cookie)
 
@@ -137,3 +199,5 @@ Regras de dependência: `features` usam `lib` e `components`; nunca o inverso. `
 - i18n multi-idioma — apenas PT-PT por agora (estrutura pronta para expandir se desejado).
 - Outras bibliotecas de cookies (universal-cookie) — usar **js-cookie**.
 - Bibliotecas de PDF alternativas (pdfmake, react-pdf) — usar **jsPDF**. Para formulários/pdf preenchíveis, reavaliar com justificação.
+- Outras bibliotecas de toast (react-hot-toast, react-toastify) — usar **Sonner**.
+- Outras bibliotecas de tabelas (TanStack Table) — usar **DataTables React**; exceção só com justificação aprovada.
