@@ -4,5 +4,9 @@ packages:
 allowBuilds:
   '@prisma/client': true
   '@prisma/engines': true
+  core-js: false
   esbuild: true
   prisma: true
+minimumReleaseAgeExclude:
+  - '@vitejs/plugin-react@6.1.0'
+  - vite@8.2.2

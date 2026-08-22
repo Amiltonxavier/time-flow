@@ -1,0 +1,20 @@
+export const queryKeys = {
+  me: ['me'] as const,
+  calendars: ['calendars'] as const,
+  calendarDetail: (id: string) => ['calendars', id] as const,
+  events: (filters?: unknown) => ['events', filters] as const,
+  eventDetail: (id: string) => ['events', 'detail', id] as const,
+  eventHistory: (id: string) => ['events', 'history', id] as const,
+  people: (filters?: unknown) => ['people', filters] as const,
+  personDetail: (id: string) => ['people', 'detail', id] as const,
+  locations: (filters?: unknown) => ['locations', filters] as const,
+  locationDetail: (id: string) => ['locations', 'detail', id] as const,
+  meetingRequests: (filters?: unknown) => ['meeting-requests', filters] as const,
+  meetingRequestDetail: (id: string) => ['meeting-requests', 'detail', id] as const,
+  availability: (filters?: unknown) => ['availability', filters] as const,
+  nextAvailability: (filters?: unknown) => ['availability', 'next', filters] as const,
+  auditLogs: (filters?: unknown) => ['audit-logs', filters] as const,
+  users: (filters?: unknown) => ['users', filters] as const,
+  roles: () => ['roles'] as const,
+  permissions: () => ['permissions'] as const
+} as const

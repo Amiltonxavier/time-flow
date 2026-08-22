@@ -1,0 +1,123 @@
+import type { Config } from 'tailwindcss'
+
+export default {
+  content: ['./index.html', './src/**/*.{ts,tsx}'],
+  theme: {
+    extend: {
+      colors: {
+        // Brand & Accent
+        primary: { DEFAULT: '#0a0a0a', foreground: '#ffffff' },
+        'brand-pink': '#ff4d8b',
+        'brand-teal': '#1a3a3a',
+        'brand-lavender': '#b8a4ed',
+        'brand-peach': '#ffb084',
+        'brand-ochre': '#e8b94a',
+        'brand-mint': '#a4d4c5',
+        'brand-coral': '#ff6b5a',
+
+        // Surface
+        canvas: '#fffaf0',
+        'surface-soft': '#faf5e8',
+        'surface-card': '#f5f0e0',
+        'surface-strong': '#ebe6d6',
+        'surface-dark': '#0a1a1a',
+        'surface-dark-elevated': '#1a2a2a',
+        hairline: '#e5e5e5',
+
+        // Text
+        ink: '#0a0a0a',
+        'body-strong': '#1a1a1a',
+        body: '#3a3a3a',
+        muted: '#6a6a6a',
+        'muted-soft': '#9a9a9a',
+        'on-primary': '#ffffff',
+        'on-dark': '#ffffff',
+
+        // Semantic
+        success: '#22c55e',
+        warning: '#f59e0b',
+        error: '#ef4444',
+
+        // Keep existing tokens referenced in components
+        'primary-foreground': '#ffffff',
+        'destructive': '#ef4444',
+        'destructive-foreground': '#ffffff',
+        'success-foreground': '#ffffff',
+        'warning-foreground': '#000000',
+        'info': '#3b82f6',
+        'info-foreground': '#ffffff',
+        'border': '#e5e5e5',
+        'input': '#e5e5e5',
+        'ring': '#0a0a0a',
+        'sidebar': '#0a0a0a',
+        'sidebar-foreground': '#ffffff',
+        'sidebar-border': '#1a2a2a',
+        'sidebar-accent': '#1a2a2a',
+        'sidebar-accent-foreground': '#ffffff',
+        'frame': '#0a0a0a',
+        'link': '#0a0a0a',
+        'yellow-sticker': '#e8b94a',
+        'purple-stripe': '#b8a4ed',
+        'tint-olive': '#a4d4c5',
+        'tint-sage': '#a4d4c5',
+        'tint-salmon': '#ff6b5a',
+        'tint-peach': '#ffb084',
+        'tint-lime': '#a4d4c5',
+        'tint-sky': '#3b82f6',
+        'tint-steel': '#6a6a6a',
+        'tint-periwinkle': '#b8a4ed',
+
+        // Background aliases
+        background: '#fffaf0',
+        foreground: '#0a0a0a',
+      },
+      borderRadius: {
+        none: '0',
+        xs: '6px',
+        sm: '8px',
+        DEFAULT: '12px',
+        md: '12px',
+        lg: '16px',
+        xl: '24px',
+        '2xl': '32px',
+        pill: '9999px',
+        full: '9999px',
+      },
+      fontFamily: {
+        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
+        display: ['Inter', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
+        serif: ['Inter', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
+      },
+      fontSize: {
+        'display-xl': ['72px', { lineHeight: '1.0', fontWeight: '500', letterSpacing: '-0.035em' }],
+        'display-lg': ['56px', { lineHeight: '1.05', fontWeight: '500', letterSpacing: '-0.036em' }],
+        'display-md': ['40px', { lineHeight: '1.1', fontWeight: '500', letterSpacing: '-0.025em' }],
+        'display-sm': ['32px', { lineHeight: '1.15', fontWeight: '500', letterSpacing: '-0.016em' }],
+        'title-lg': ['24px', { lineHeight: '1.3', fontWeight: '600', letterSpacing: '-0.013em' }],
+        'title-md': ['18px', { lineHeight: '1.4', fontWeight: '600', letterSpacing: '0' }],
+        'title-sm': ['16px', { lineHeight: '1.4', fontWeight: '600', letterSpacing: '0' }],
+        'body-lg': ['18px', { lineHeight: '1.55', fontWeight: '400', letterSpacing: '0' }],
+        'body-md': ['16px', { lineHeight: '1.55', fontWeight: '400', letterSpacing: '0' }],
+        'body-sm': ['14px', { lineHeight: '1.55', fontWeight: '400', letterSpacing: '0' }],
+        caption: ['13px', { lineHeight: '1.4', fontWeight: '500', letterSpacing: '0' }],
+        'caption-upper': ['12px', { lineHeight: '1.4', fontWeight: '600', letterSpacing: '0.094em' }],
+        button: ['14px', { lineHeight: '1.0', fontWeight: '600', letterSpacing: '0' }],
+        'nav-link': ['14px', { lineHeight: '1.4', fontWeight: '500', letterSpacing: '0' }],
+        'heading-1': ['24px', { lineHeight: '1.05', fontWeight: '600' }],
+        'heading-2': ['16px', { lineHeight: '1.2', fontWeight: '600' }],
+        'heading-3': ['14px', { lineHeight: '1.2', fontWeight: '600' }],
+      },
+      spacing: {
+        xxs: '4px',
+        xs: '8px',
+        sm: '12px',
+        md: '16px',
+        lg: '24px',
+        xl: '32px',
+        xxl: '48px',
+        section: '96px',
+      },
+    },
+  },
+  plugins: []
+} satisfies Config

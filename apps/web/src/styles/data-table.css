@@ -1,0 +1,198 @@
+/* shared/styles/data-table.css */
+
+/* ---------- Container geral ---------- */
+.dt-container {
+  font-family: inherit;
+  color: #202124;
+}
+
+/* ---------- Barra superior (export + pesquisa) ---------- */
+.dt-layout-row.dt-layout-table {
+  border: 1px solid #e0e0e0;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.dt-layout-row:has(.dt-search) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.dt-search {
+  display: flex;
+  align-items: center;
+}
+
+.dt-search input {
+  height: 36px;
+  min-width: 260px;
+  padding: 0 14px;
+  border: 1px solid #dadce0;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #202124;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  background: #fff;
+}
+
+.dt-search input:focus {
+  border-color: #1a73e8;
+  box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.15);
+}
+
+.dt-search input::placeholder {
+  color: #9aa0a6;
+}
+
+.dt-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.dt-buttons .dt-button {
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid #dadce0;
+  border-radius: 8px;
+  background: #fff;
+  color: #3c4043;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.dt-buttons .dt-button:hover {
+  background: #f1f3f4;
+  border-color: #c6c9cc;
+}
+
+/* ---------- Tabela ---------- */
+table.dataTable {
+  width: 100% !important;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+table.dataTable thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #f8f9fa;
+  color: #5f6368;
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  text-align: left;
+  padding: 12px 16px;
+  border-bottom: 1px solid #e0e0e0;
+  white-space: nowrap;
+}
+
+table.dataTable thead th.dt-orderable-asc:hover,
+table.dataTable thead th.dt-orderable-desc:hover {
+  background: #f1f3f4;
+  cursor: pointer;
+}
+
+/* remove os ícones default de ordenação feios, usar setas discretas */
+table.dataTable thead th.dt-orderable-asc span.dt-column-order,
+table.dataTable thead th.dt-orderable-desc span.dt-column-order {
+  opacity: 0.4;
+}
+
+table.dataTable tbody td {
+  padding: 12px 16px;
+  border-bottom: 1px solid #f1f3f4;
+  vertical-align: middle;
+  color: #3c4043;
+}
+
+table.dataTable tbody tr {
+  transition: background-color 0.1s ease;
+}
+
+table.dataTable tbody tr:hover {
+  background-color: #f8f9fa;
+}
+
+table.dataTable tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* nenhuma grelha vertical — estilo Google */
+table.dataTable,
+table.dataTable th,
+table.dataTable td {
+  border-left: none !important;
+  border-right: none !important;
+}
+
+/* ---------- Rodapé (info + paginação) ---------- */
+.dt-layout-row:has(.dt-info),
+.dt-layout-row:has(.dt-paging) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+  font-size: 13px;
+  color: #5f6368;
+}
+
+.dt-paging .dt-paging-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  margin-left: 4px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: #3c4043;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.dt-paging .dt-paging-button:hover:not(.disabled):not(.current) {
+  background: #f1f3f4;
+}
+
+.dt-paging .dt-paging-button.current {
+  background: #e8f0fe;
+  color: #1a73e8;
+  font-weight: 600;
+}
+
+.dt-paging .dt-paging-button.disabled {
+  color: #c1c4c7;
+  cursor: default;
+}
+
+.dt-length select {
+  height: 32px;
+  border: 1px solid #dadce0;
+  border-radius: 6px;
+  padding: 0 8px;
+  font-size: 13px;
+  color: #3c4043;
+  background: #fff;
+}
+
+/* ---------- Células específicas ---------- */
+.dt-cell-mono {
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-size: 12.5px;
+  color: #5f6368;
+}
+
+.dt-cell-muted {
+  color: #9aa0a6;
+}

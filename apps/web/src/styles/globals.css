@@ -1,0 +1,223 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Brand & Accent */
+    --primary: #0a0a0a;
+    --primary-foreground: #ffffff;
+    --brand-pink: #ff4d8b;
+    --brand-teal: #1a3a3a;
+    --brand-lavender: #b8a4ed;
+    --brand-peach: #ffb084;
+    --brand-ochre: #e8b94a;
+    --brand-mint: #a4d4c5;
+    --brand-coral: #ff6b5a;
+
+    /* Surface */
+    --canvas: #fffaf0;
+    --surface-soft: #faf5e8;
+    --surface-card: #f5f0e0;
+    --surface-strong: #ebe6d6;
+    --surface-dark: #0a1a1a;
+    --surface-dark-elevated: #1a2a2a;
+    --hairline: #e5e5e5;
+
+    /* Text */
+    --ink: #0a0a0a;
+    --body-strong: #1a1a1a;
+    --body: #3a3a3a;
+    --muted: #6a6a6a;
+    --muted-soft: #9a9a9a;
+    --on-primary: #ffffff;
+    --on-dark: #ffffff;
+
+    /* Semantic */
+    --success: #22c55e;
+    --success-foreground: #ffffff;
+    --warning: #f59e0b;
+    --warning-foreground: #000000;
+    --error: #ef4444;
+    --error-foreground: #ffffff;
+    --info: #3b82f6;
+    --info-foreground: #ffffff;
+
+    /* Aliases for component compat */
+    --background: #fffaf0;
+    --foreground: #0a0a0a;
+    --destructive: #ef4444;
+    --destructive-foreground: #ffffff;
+    --muted-bg: #f5f0e0;
+    --muted-foreground: #6a6a6a;
+    --accent: #f5f0e0;
+    --accent-foreground: #0a0a0a;
+    --border: #e5e5e5;
+    --input: #e5e5e5;
+    --ring: #0a0a0a;
+    --sidebar: #0a0a0a;
+    --sidebar-foreground: #ffffff;
+    --sidebar-border: #1a2a2a;
+    --sidebar-accent: #1a2a2a;
+    --sidebar-accent-foreground: #ffffff;
+    --frame: #0a0a0a;
+    --link: #0a0a0a;
+    --yellow-sticker: #e8b94a;
+    --purple-stripe: #b8a4ed;
+    --tint-olive: #a4d4c5;
+    --tint-sage: #a4d4c5;
+    --tint-salmon: #ff6b5a;
+    --tint-peach: #ffb084;
+    --tint-lime: #a4d4c5;
+    --tint-sky: #3b82f6;
+    --tint-steel: #6a6a6a;
+    --tint-periwinkle: #b8a4ed;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    background-color: var(--canvas);
+    color: var(--ink);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Focus visible — accessible ring */
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--hairline) transparent;
+  }
+}
+
+@layer components {
+  /* Top banner — warm cream nav instead of black */
+  .top-banner {
+    @apply flex h-16 shrink-0 items-center gap-3 px-6;
+    background-color: var(--canvas);
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  /* Section eyebrow — uppercase caption label */
+  .section-eyebrow {
+    @apply px-4 py-2 text-caption-upper uppercase;
+    color: var(--muted);
+    background-color: var(--surface-soft);
+    border-radius: 12px;
+  }
+
+  /* Feature card — saturated single-color card */
+  .feature-card {
+    @apply rounded-xl p-xl;
+  }
+
+  /* Ribbon card — legacy compat, now cream card */
+  .ribbon-card-title {
+    @apply px-4 py-3 font-semibold uppercase;
+    font-size: 16px;
+    line-height: 1.4;
+    letter-spacing: 0;
+    background-color: var(--surface-card);
+    color: var(--ink);
+    border-bottom: 1px solid var(--hairline);
+    border-radius: 16px 16px 0 0;
+  }
+
+  .ribbon-card-body {
+    @apply p-4;
+    background-color: var(--canvas);
+    color: var(--ink);
+    border: 1px solid var(--hairline);
+    border-radius: 0 0 16px 16px;
+  }
+
+  /* Text link */
+  .link-clay {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    transition: color 0.15s;
+  }
+  .link-clay:hover {
+    color: var(--muted);
+  }
+
+  /* DataTables — Clay warm styling */
+  .dt-container {
+    border-radius: 16px;
+    border: 1px solid var(--hairline);
+    background: var(--canvas);
+    overflow: hidden;
+  }
+  .dt-container table.dataTable {
+    box-shadow: none !important;
+  }
+  .dt-container table.dataTable thead th {
+    border-radius: 0;
+    border-bottom: 1px solid var(--hairline);
+    background: var(--surface-soft);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.094em;
+    color: var(--muted);
+    padding: 12px 16px;
+  }
+  .dt-container table.dataTable tbody td {
+    border-radius: 0;
+    border-bottom: 1px solid var(--hairline);
+    font-size: 14px;
+    color: var(--ink);
+    padding: 12px 16px;
+  }
+  .dt-container .dt-paging-button {
+    border-radius: 8px;
+    border: 1px solid var(--hairline);
+    background: var(--canvas);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+    padding: 6px 12px;
+  }
+  .dt-container .dt-paging-button.current {
+    background: var(--ink);
+    color: var(--on-primary);
+    border-color: var(--ink);
+  }
+  .dt-container .dt-input {
+    border-radius: 8px;
+    border: 1px solid var(--hairline);
+    background: var(--canvas);
+    font-size: 14px;
+    color: var(--ink);
+    padding: 8px 12px;
+  }
+  .dt-container .btn-outline {
+    border-radius: 8px;
+    border: 1px solid var(--hairline);
+    background: var(--canvas);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    padding: 6px 12px;
+  }
+}

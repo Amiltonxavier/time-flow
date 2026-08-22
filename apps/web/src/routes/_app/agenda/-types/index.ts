@@ -1,0 +1,1 @@
+export type AgendaView = 'day' | 'week' | 'month' | 'list' | 'table'
