@@ -72,7 +72,7 @@ function RouteComponent({ redirect }: LoginPageProps) {
             </FormField>
 
             <div className="flex justify-end">
-              <Link to="/recuperar-password" className="link-clay text-body-sm">
+              <Link to="/forgot-password" className="link-clay text-body-sm">
                 Esqueceu a palavra-passe?
               </Link>
             </div>

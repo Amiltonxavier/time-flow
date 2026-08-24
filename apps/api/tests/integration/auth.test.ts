@@ -4,8 +4,10 @@ import { prisma } from '../../src/config/database.js'
 import {
   authHeaders,
   createTestApp,
+  createUserWithRoles,
   loginAs,
-  registerUser
+  registerUser,
+  seedPermissions
 } from '../helpers/test-app.js'
 
 async function seedMemberRole(): Promise<void> {
@@ -68,6 +70,31 @@ describe('auth — fluxo completo', () => {
       payload: { refreshToken: refreshBody.data.refreshToken }
     })
     expect(logout.statusCode).toBe(200)
+
+    await app.close()
+  })
+
+  it('login retorna as roles associadas ao utilizador', async () => {
+    const app = await createTestApp()
+    await seedPermissions()
+    const org = await prisma.organization.create({ data: { name: 'Login Roles Org', slug: `login-roles-${Date.now()}` } })
+    await createUserWithRoles({
+      organizationId: org.id,
+      name: 'Rui Costa',
+      email: 'rui@auth.test',
+      password: 'senha-segura-123',
+      roleKeys: ['ADMIN', 'MEMBER']
+    })
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      payload: { email: 'rui@auth.test', password: 'senha-segura-123' }
+    })
+    expect(response.statusCode).toBe(200)
+    const body = response.json() as ApiResponse<{ user: { roles?: string[] } }>
+    if (!body.success) throw new Error(JSON.stringify(body.error))
+    expect([...body.data.user.roles].sort()).toEqual(['ADMIN', 'MEMBER'])
 
     await app.close()
   })

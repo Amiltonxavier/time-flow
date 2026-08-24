@@ -7,42 +7,36 @@ import { PageHeader } from '@/shared/components/page-header'
 import { Button } from '@/shared/components/button'
 import { Badge } from '@/shared/components/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/card'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/shared/components/dialog'
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/shared/components/alert-dialog'
 import { ErrorState } from '@/shared/components/error-state'
 import { PageSkeleton } from '@/shared/components/skeleton'
 import { Avatar } from '@/shared/components/avatar'
-import { usePersonDetail, useUpdatePerson, useDeletePerson } from './-queries/queries'
-import { PersonForm } from './-components/person-form'
-import type { PersonFormValues } from './-schema/schemas'
+import { useUserPermissions } from '@/core/hooks/use-user-permissions'
+import { usePersonDetail } from './-queries/queries'
 import { CALENDAR_TYPE_LABELS } from '@/shared/constants/enums'
 import type { CalendarType } from '@timeflow/types'
+import UpdatePerson from './-components/update'
+import DeletePerson from './-components/delete'
 
 export const Route = createFileRoute('/_app/pessoas/$id')({
   component: RouteComponent
 })
 
- function RouteComponent() {
+function RouteComponent() {
   const { id } = useParams({ strict: false }) as { id: string }
   const navigate = useNavigate()
   const { data: person, isPending, isError, refetch } = usePersonDetail(id)
   usePageTitle(person?.name ?? '')
 
-  const updateMutation = useUpdatePerson()
-  const deleteMutation = useDeletePerson()
-
   const [editOpen, setEditOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
+  const { has } = useUserPermissions()
+  const canUpdate = has('people:update')
+  const canDelete = has('people:delete')
 
   if (isPending) return <PageSkeleton />
   if (isError || !person) return <ErrorState onRetry={() => refetch()} />
 
   const calendars: Array<{ id: string; name: string; type: CalendarType; status: string; isDefault?: boolean }> = person.calendars ?? []
-
-  const handleSubmit = async (values: PersonFormValues) => {
-    await updateMutation.mutateAsync({ id: person.id, payload: values })
-    setEditOpen(false)
-  }
 
   return (
     <div className="flex flex-col gap-4 p-4">
@@ -56,14 +50,18 @@ export const Route = createFileRoute('/_app/pessoas/$id')({
         description={person.email ?? undefined}
         actions={
           <div className="flex gap-2">
-            <Button variant="outline" onClick={() => setEditOpen(true)}>
-              <Pencil className="size-4" aria-hidden />
-              Editar
-            </Button>
-            <Button variant="destructive" onClick={() => setDeleteOpen(true)}>
-              <Trash2 className="size-4" aria-hidden />
-              Eliminar
-            </Button>
+            {canUpdate && (
+              <Button variant="outline" onClick={() => setEditOpen(true)}>
+                <Pencil className="size-4" aria-hidden />
+                Editar
+              </Button>
+            )}
+            {canDelete && (
+              <Button variant="destructive" onClick={() => setDeleteOpen(true)}>
+                <Trash2 className="size-4" aria-hidden />
+                Eliminar
+              </Button>
+            )}
           </div>
         }
       />
@@ -114,7 +112,7 @@ export const Route = createFileRoute('/_app/pessoas/$id')({
                     <div className="flex min-w-0 flex-col">
                       <span className="truncate text-sm font-medium">{calendar.name}</span>
                       <span className="text-xs text-muted-foreground">
-                        {CALENDAR_TYPE_LABELS[calendar.type] ?? calendar.type} 
+                        {CALENDAR_TYPE_LABELS[calendar.type] ?? calendar.type}{' '}
                       </span>
                     </div>
                     <Badge tone={calendar.isDefault ? 'info' : 'muted'}>
@@ -128,48 +126,21 @@ export const Route = createFileRoute('/_app/pessoas/$id')({
         </div>
       </div>
 
-      <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Editar pessoa</DialogTitle>
-            <DialogDescription>Atualize os dados da pessoa.</DialogDescription>
-          </DialogHeader>
-          <PersonForm
-            initialValues={{ name: person.name, title: person.title ?? undefined, email: person.email ?? undefined, phone: person.phone ?? undefined, timezone: person.timezone ?? 'UTC', status: person.status }}
-            onSubmit={handleSubmit}
-            onCancel={() => setEditOpen(false)}
-            busy={updateMutation.isPending}
-            submitLabel="Guardar alterações"
-          />
-        </DialogContent>
-      </Dialog>
+      {canUpdate && editOpen && (
+        <UpdatePerson
+          open={editOpen}
+          onOpenChange={() => setEditOpen(false)}
+          selected={person}
+        />
+      )}
 
-      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Eliminar pessoa</AlertDialogTitle>
-            <AlertDialogDescription>
-              Tem a certeza que pretende eliminar “{person.name}”? Esta ação não pode ser revertida.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel asChild>
-              <Button variant="outline">Voltar</Button>
-            </AlertDialogCancel>
-            <AlertDialogAction asChild>
-              <Button
-                variant="destructive"
-                loading={deleteMutation.isPending}
-                onClick={() => {
-                  void deleteMutation.mutateAsync(person.id).then(() => navigate({ to: '/pessoas' }))
-                }}
-              >
-                Eliminar
-              </Button>
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {canDelete && deleteOpen && (
+        <DeletePerson
+          open={deleteOpen}
+          onOpenChange={() => setDeleteOpen(false)}
+          selected={person}
+        />
+      )}
     </div>
   )
 }

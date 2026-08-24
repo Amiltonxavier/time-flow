@@ -3,6 +3,12 @@ import type { RoleRecord } from '@/shared/types/api-types'
 import type { RoleKey } from '@timeflow/types'
 import type { CreateRolePayload } from '../-types'
 
+export interface UpdateRolePayload {
+  name?: string
+  description?: string
+  permissionKeys?: string[]
+}
+
 export interface SetUserRolesResponse {
   assigned: boolean
   roleIds: string[]
@@ -35,6 +41,28 @@ class RoleServices {
     return api.post<RoleRecord>(
       this.baseUrl,
       payload
+    )
+  }
+
+  async updateRole(
+    id: string,
+    payload: UpdateRolePayload
+  ): Promise<{
+    data: RoleRecord
+  }> {
+    return api.patch<RoleRecord>(
+      `${this.baseUrl}/${id}`,
+      payload
+    )
+  }
+
+  async deleteRole(
+    id: string
+  ): Promise<{
+    data: unknown
+  }> {
+    return api.delete<unknown>(
+      `${this.baseUrl}/${id}`
     )
   }
 

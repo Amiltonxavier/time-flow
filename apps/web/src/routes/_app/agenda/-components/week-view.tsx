@@ -11,7 +11,7 @@ export interface WeekViewProps {
   date: Date
   events: CalendarEvent[]
   onEventClick: (event: CalendarEvent) => void
-  onSlotClick: (date: Date) => void
+  onSlotClick?: (date: Date) => void
 }
 
 export function WeekView({ date, events, onEventClick, onSlotClick }: WeekViewProps) {
@@ -27,7 +27,7 @@ export function WeekView({ date, events, onEventClick, onSlotClick }: WeekViewPr
     const snapped = Math.floor(minutes / 30) * 30
     const target = new Date(day)
     target.setHours(Math.floor(snapped / 60), snapped % 60, 0, 0)
-    onSlotClick(target)
+    onSlotClick?.(target)
   }
 
   return (

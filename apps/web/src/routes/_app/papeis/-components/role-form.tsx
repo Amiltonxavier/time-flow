@@ -14,12 +14,14 @@ function permissionLabel(key: string): string {
 }
 
 export interface RoleFormProps {
+  initialValues?: Partial<RoleFormValues>
   onSubmit: (values: RoleFormValues) => Promise<void> | void
   onCancel?: () => void
   busy?: boolean
+  editMode?: boolean
 }
 
-export function RoleForm({ onSubmit, onCancel, busy }: RoleFormProps) {
+export function RoleForm({ initialValues, onSubmit, onCancel, busy, editMode = false }: RoleFormProps) {
   const { data: apiPermissions } = usePermissions()
 
   const catalog = (apiPermissions && apiPermissions.length > 0
@@ -44,10 +46,10 @@ export function RoleForm({ onSubmit, onCancel, busy }: RoleFormProps) {
   } = useForm<RoleFormValues>({
     resolver: zodResolver(roleFormSchema),
     defaultValues: {
-      name: '',
-      key: '',
-      description: '',
-      permissionKeys: []
+      name: initialValues?.name ?? '',
+      key: initialValues?.key ?? '',
+      description: initialValues?.description ?? '',
+      permissionKeys: initialValues?.permissionKeys ?? []
     }
   })
 
@@ -103,7 +105,7 @@ export function RoleForm({ onSubmit, onCancel, busy }: RoleFormProps) {
           </Button>
         )}
         <Button type="submit" loading={busy}>
-          Criar perfil
+          {editMode ? 'Guardar alterações' : 'Criar perfil'}
         </Button>
       </div>
     </form>

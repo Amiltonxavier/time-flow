@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { ApiError } from '@/core/http/api-client'
-import { userService } from '../services/user.service'
+import { userService } from '../-services/user.service'
 import { roleService } from '../../papeis/-services/role.service'
 import { queryKeys } from '@/core/query/query-keys'
 import type { UserFormValues } from '../-schema/schema'

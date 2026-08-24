@@ -3,7 +3,7 @@ import { eventService } from '../services/event.service'
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { ApiError } from '@/core/http/api-client'
-import type { CreateEventPayload, EventsQuery, UpdateEventPayload } from '../types/indx'
+import type { CreateEventPayload, EventsQuery, UpdateEventPayload } from '../types/index'
 import type { RescheduleForm } from '../schema/schemas'
 
 

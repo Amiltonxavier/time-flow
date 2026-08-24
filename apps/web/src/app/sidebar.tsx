@@ -13,8 +13,8 @@ import {
   Users
 } from 'lucide-react'
 
-import { useSession } from '@/core/auth/session'
-import { hasPermission } from '@/core/auth/permissions'
+import { useUserStore } from '@/core/store/user-store'
+import { hasPermissionKey } from '@/core/auth/permissions'
 import { cn } from '@/shared/utils/cn'
 
 interface NavItem {
@@ -88,13 +88,15 @@ const NAV_ITEMS: NavItem[] = [
   }
 ]
 
+const EMPTY_PERMISSIONS: string[] = []
+
 export function useNavItems(): NavItem[] {
-  const roles = useSession((state) => state.roles)
+  const permissions = useUserStore((state) => state.user?.permissions ?? EMPTY_PERMISSIONS)
 
   return NAV_ITEMS.filter(
     (item) =>
       !item.permission ||
-      hasPermission(roles, item.permission as never)
+      hasPermissionKey(permissions, item.permission as never)
   )
 }
 

@@ -22,6 +22,7 @@ export interface AgendaToolbarProps {
   dateLabel: string
   calendars: CalendarDetail[]
   locations: LocationSummary[]
+  canCreateEvent?: boolean
 }
 
 const VIEW_LABELS: Record<AgendaView, string> = {
@@ -41,7 +42,8 @@ export function AgendaToolbar({
   onExportPdf,
   dateLabel,
   calendars,
-  locations
+  locations,
+  canCreateEvent = true
 }: AgendaToolbarProps) {
   const selectedCalendars = search.calendars ? search.calendars.split(',') : []
   const view = search.view ?? 'week'
@@ -78,10 +80,12 @@ export function AgendaToolbar({
             </TooltipTrigger>
             <TooltipContent>Exportar em PDF</TooltipContent>
           </Tooltip>
-          <Button onClick={onCreateEvent}>
-            <Plus className="size-4" aria-hidden />
-            Novo evento
-          </Button>
+          {canCreateEvent && (
+            <Button onClick={onCreateEvent}>
+              <Plus className="size-4" aria-hidden />
+              Novo evento
+            </Button>
+          )}
         </div>
       </div>
 

@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { ApiError } from '@/core/http/api-client'
-import type { AddParticipantPayload, UpdateParticipantPayload } from '../types/indx'
+import type { AddParticipantPayload, UpdateParticipantPayload } from '../types/index'
 import { eventService } from '../services/event.service'
 
 export function useParticipants(eventId: string | null) {

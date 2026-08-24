@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { registerFormSchema } from '@/routes/_app/-auth/pages/register-page'
+import { registerFormSchema } from '@/routes/_auth/register/-schema'
 import { meetingRequestFormSchema } from '@/routes/_app/pedidos/-schema/schemas'
 import { roleFormSchema } from '@/routes/_app/papeis/-schemas/schemas'
 

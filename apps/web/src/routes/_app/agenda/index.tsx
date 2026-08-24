@@ -20,6 +20,7 @@ import { rangeFor } from './-utils'
 import { exportDayPdf, exportEventsPdf } from '../-events/exports/pdf'
 import { EventFormDialog } from '../-events/components/event-form-dialog'
 import { EventDrawer } from '../-events/components/event-drawer'
+import { useUserPermissions } from '@/core/hooks/use-user-permissions'
 
 export const Route = createFileRoute('/_app/agenda/')({
   validateSearch: agendaSearchSchema,
@@ -73,6 +74,8 @@ function RouteComponent() {
     const [formOpen, setFormOpen] = useState(false)
     const [formPrefill, setFormPrefill] = useState<{ startAt?: string; endAt?: string }>({})
     const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null)
+  const { has } = useUserPermissions()
+  const canCreateEvent = has('event:create')
   
     const openCreate = useCallback(
       (date?: Date) => {
@@ -122,7 +125,7 @@ function RouteComponent() {
         if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return
         if (event.key === 'n' || event.key === 'N') {
           event.preventDefault()
-          openCreate(anchor)
+          if (canCreateEvent) openCreate(anchor)
         } else if (event.key === 't' || event.key === 'T') {
           event.preventDefault()
           handleToday()
@@ -134,7 +137,7 @@ function RouteComponent() {
       }
       window.addEventListener('keydown', handler)
       return () => window.removeEventListener('keydown', handler)
-    }, [openCreate, handleToday, handleNavigate, anchor])
+    }, [openCreate, handleToday, handleNavigate, anchor, canCreateEvent])
   
     const handleExportPdf = () => {
       const sorted = [...events].sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime())
@@ -161,6 +164,7 @@ function RouteComponent() {
             dateLabel={dateLabel}
             calendars={calendars}
             locations={locations}
+            canCreateEvent={canCreateEvent}
           />
     
           <div className="min-h-0 flex-1">
@@ -171,10 +175,10 @@ function RouteComponent() {
             ) : (
               <div className="h-full min-h-[480px]">
                 {view === 'day' && (
-                  <DayView date={anchor} events={events} onEventClick={handleEventClick} onSlotClick={openCreate} />
+                  <DayView date={anchor} events={events} onEventClick={handleEventClick} onSlotClick={canCreateEvent ? openCreate : undefined} />
                 )}
                 {view === 'week' && (
-                  <WeekView date={anchor} events={events} onEventClick={handleEventClick} onSlotClick={openCreate} />
+                  <WeekView date={anchor} events={events} onEventClick={handleEventClick} onSlotClick={canCreateEvent ? openCreate : undefined} />
                 )}
                 {view === 'month' && (
                   <MonthView

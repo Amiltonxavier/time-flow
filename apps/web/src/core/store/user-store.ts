@@ -10,6 +10,7 @@ export interface AuthUser {
     name: string;
     email: string;
     organizationId: string;
+    permissions: string[];
 }
 
 export type UserStore = {

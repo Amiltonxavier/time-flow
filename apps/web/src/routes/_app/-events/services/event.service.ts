@@ -5,7 +5,7 @@ import type {
   Participant
 } from '@/shared/types/api-types'
 import type { RescheduleForm } from '../schema/schemas'
-import type { AddParticipantPayload, CreateEventPayload, FetchEventsQuery, UpdateEventPayload, UpdateParticipantPayload } from '../types/indx'
+import type { AddParticipantPayload, CreateEventPayload, EventsQuery, UpdateEventPayload, UpdateParticipantPayload } from '../types/index'
 
 
 class EventServices {
@@ -15,7 +15,7 @@ class EventServices {
    * Lista eventos.
    */
   async getEvents(
-    query: FetchEventsQuery = {}
+    query: EventsQuery = {}
   ): Promise<{
     data: CalendarEvent[]
     meta?: unknown

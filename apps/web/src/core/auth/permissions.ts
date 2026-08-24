@@ -86,6 +86,10 @@ export function isAdminRole(roles: RoleKey[]): boolean {
   return roles.includes('SUPER_ADMIN') || roles.includes('ADMIN')
 }
 
+export function hasPermissionKey(permissions: string[], permission: PermissionKey): boolean {
+  return permissions.includes(permission)
+}
+
 export function isValidRoleKey(value: string): value is RoleKey {
   return (ROLE_KEYS as readonly string[]).includes(value)
 }

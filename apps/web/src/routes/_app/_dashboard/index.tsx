@@ -12,10 +12,13 @@ import {
   dayEnd,
   dayStart,
   toIso,
+  isSameDay,
 } from '@/shared/utils/date'
 
+import { StatsRow } from './-components/stats-row'
 import { UpcomingEventsCard } from './-components/upcoming-events-card'
 import { PendingMeetingRequestsCard } from './-components/pending-meeting-requests-card'
+import { TodayAgendaCard } from './-components/today-agenda-card'
 
 export const Route = createFileRoute('/_app/_dashboard/')({
   component: DashboardPage,
@@ -55,18 +58,33 @@ function DashboardPage() {
     return <PageSkeleton />
   }
 
-  const upcomingEvents = (eventsQuery.data ?? [])
+  const allEvents = eventsQuery.data ?? []
+
+  const todayEvents = allEvents
     .filter(
       (event) =>
-        event.status === 'CONFIRMED' ||
-        event.status === 'REQUESTED',
+        isSameDay(new Date(event.startAt), new Date()) &&
+        event.status !== 'CANCELLED'
     )
     .sort(
       (a, b) =>
         new Date(a.startAt).getTime() -
-        new Date(b.startAt).getTime(),
+        new Date(b.startAt).getTime()
     )
-    .slice(0, 8)
+
+  const upcomingEvents = allEvents
+    .filter(
+      (event) =>
+        (event.status === 'CONFIRMED' ||
+        event.status === 'REQUESTED') &&
+        !todayEvents.some((e) => e.id === event.id)
+    )
+    .sort(
+      (a, b) =>
+        new Date(a.startAt).getTime() -
+        new Date(b.startAt).getTime()
+    )
+    .slice(0, 6)
 
   const pendingRequests = requestsQuery.data ?? []
 
@@ -95,25 +113,35 @@ function DashboardPage() {
         }
       />
 
+      <StatsRow
+        calendarCount={calendarsQuery.data?.length ?? 0}
+        eventsThisWeek={allEvents.length}
+        pendingRequests={pendingRequests.length}
+        todayCount={todayEvents.length}
+      />
+
       <div className="grid gap-6 lg:grid-cols-2">
-        <UpcomingEventsCard
-          events={upcomingEvents}
+        <TodayAgendaCard
+          events={todayEvents}
           onViewAgenda={() =>
-            navigate({
-              to: '/agenda',
-            })
+            navigate({ to: '/agenda' })
           }
         />
 
         <PendingMeetingRequestsCard
           requests={pendingRequests}
           onViewRequests={() =>
-            navigate({
-              to: '/pedidos',
-            })
+            navigate({ to: '/pedidos' })
           }
         />
       </div>
+
+      <UpcomingEventsCard
+        events={upcomingEvents}
+        onViewAgenda={() =>
+          navigate({ to: '/agenda' })
+        }
+      />
     </div>
   )
 }

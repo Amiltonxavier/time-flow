@@ -6,6 +6,7 @@ import { PageHeader } from '@/shared/components/page-header'
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/card'
 import { Badge } from '@/shared/components/badge'
 import { Button } from '@/shared/components/button'
+import { useUserPermissions } from '@/core/hooks/use-user-permissions'
 
 import { EmptyState } from '@/shared/components/empty-state'
 import { ErrorState } from '@/shared/components/error-state'
@@ -33,6 +34,11 @@ function RouteComponent() {
   const { clearSelection, isSelected, onSelect, selectedAction, selectedItem } = useSelected<CalendarDetail, ActionType>()
 
 
+  const { has } = useUserPermissions()
+  const canCreate = has('calendar:create')
+  const canUpdate = has('calendar:update')
+  const canDelete = has('calendar:delete')
+
   const grantAccessMutation = useGrantCalendarAccess()
   const revokeAccessMutation = useRevokeCalendarAccess()
   const workingHoursMutation = useSetWorkingHours()
@@ -51,10 +57,12 @@ function RouteComponent() {
           title="Agendas"
           description="Gestão de agendas, acessos e horários de trabalho."
           actions={
-            <Button onClick={() => setCreating(true)}>
-              <CalendarPlus className="size-4" aria-hidden />
-              Nova agenda
-            </Button>
+            canCreate ? (
+              <Button onClick={() => setCreating(true)}>
+                <CalendarPlus className="size-4" aria-hidden />
+                Nova agenda
+              </Button>
+            ) : undefined
           }
         />
 
@@ -81,18 +89,26 @@ function RouteComponent() {
                       {calendar.isDefault === true && <Badge tone="success">Padrão</Badge>}
                     </div>
                     <div className="flex gap-1">
-                      <Button variant="ghost" size="icon" aria-label={`Horário de ${calendar.name}`} onClick={() => setManagingHours(calendar)}>
-                        <Clock className="size-4" aria-hidden />
-                      </Button>
-                      <Button variant="ghost" size="icon" aria-label={`Acessos de ${calendar.name}`} onClick={() => setManagingAccess(calendar)}>
-                        <KeyRound className="size-4" aria-hidden />
-                      </Button>
-                      <Button variant="ghost" size="icon" aria-label={`Editar ${calendar.name}`} onClick={() => onSelect(calendar, ACTION_TYPES.UPDATE)}>
-                        <Pencil className="size-4" aria-hidden />
-                      </Button>
-                      <Button variant="ghost" size="icon" className="text-destructive" aria-label={`Eliminar ${calendar.name}`} onClick={() => onSelect(calendar, ACTION_TYPES.DELETE)}>
-                        <Trash2 className="size-4" aria-hidden />
-                      </Button>
+                      {canUpdate && (
+                        <Button variant="ghost" size="icon" aria-label={`Horário de ${calendar.name}`} onClick={() => setManagingHours(calendar)}>
+                          <Clock className="size-4" aria-hidden />
+                        </Button>
+                      )}
+                      {canUpdate && (
+                        <Button variant="ghost" size="icon" aria-label={`Acessos de ${calendar.name}`} onClick={() => setManagingAccess(calendar)}>
+                          <KeyRound className="size-4" aria-hidden />
+                        </Button>
+                      )}
+                      {canUpdate && (
+                        <Button variant="ghost" size="icon" aria-label={`Editar ${calendar.name}`} onClick={() => onSelect(calendar, ACTION_TYPES.UPDATE)}>
+                          <Pencil className="size-4" aria-hidden />
+                        </Button>
+                      )}
+                      {canDelete && (
+                        <Button variant="ghost" size="icon" className="text-destructive" aria-label={`Eliminar ${calendar.name}`} onClick={() => onSelect(calendar, ACTION_TYPES.DELETE)}>
+                          <Trash2 className="size-4" aria-hidden />
+                        </Button>
+                      )}
                     </div>
                   </div>
                 </CardContent>
@@ -129,13 +145,13 @@ function RouteComponent() {
         )}
       </div>
 
-      {ACTION_TYPES.UPDATE === selectedAction && isSelected && selectedItem &&
+      {canUpdate && ACTION_TYPES.UPDATE === selectedAction && isSelected && selectedItem &&
         <UpdateCalendar onOpenChange={clearSelection}
           open={isSelected}
           selected={selectedItem} />
       }
 
-      {ACTION_TYPES.DELETE === selectedAction && isSelected && selectedItem &&
+      {canDelete && ACTION_TYPES.DELETE === selectedAction && isSelected && selectedItem &&
         <DeleteCalendar onOpenChange={clearSelection}
           open={isSelected}
           selected={selectedItem} />

@@ -13,6 +13,7 @@ import { ok } from '../../shared/helpers/response.js'
 import { toJsonSchema } from '../../shared/helpers/zod-schema.js'
 import { authService } from './auth-service.js'
 import { auditService } from '../audit-logs/audit-service.js'
+import { roleRepository } from '../roles/role-repository.js'
 
 const paramsSchema = z.object({ userId: z.string().uuid() })
 
@@ -118,7 +119,14 @@ export default async function authRoutes(app: FastifyInstance) {
     schema: { tags: ['auth'], summary: 'Perfil do utilizador autenticado', security: [{ bearerAuth: [] }] }
   }, async (request, reply) => {
     const actor = request.actor!
-    return ok(reply, { id: actor.userId, name: actor.name, email: actor.email, organizationId: actor.organizationId })
+    const permissions = await roleRepository.getPermissionKeys(actor.userId)
+    return ok(reply, {
+      id: actor.userId,
+      name: actor.name,
+      email: actor.email,
+      organizationId: actor.organizationId,
+      permissions
+    })
   })
 
   app.delete('/sessions/:userId', {

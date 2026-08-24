@@ -43,6 +43,8 @@ export interface SessionUser {
   name: string
   email: string
   organizationId: string
+  roles: string[]
+  permissions: string[]
 }
 
 export interface SignTokenPayload {
@@ -97,8 +99,17 @@ export class AuthService {
       emailVerificationToken = raw
     }
 
+    const permissionKeys = await roleRepository.getPermissionKeys(user.id)
+
     return {
-      user: { id: user.id, name: user.name, email: user.email, organizationId: user.organizationId },
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        organizationId: user.organizationId,
+        roles: [memberRole.key],
+        permissions: permissionKeys
+      },
       emailVerificationToken
     }
   }
@@ -126,6 +137,11 @@ export class AuthService {
     await redisService.delete(LOGIN_ATTEMPTS_KEY(email))
     await authRepository.updateLastLogin(user.id)
 
+    const [roleKeys, permissionKeys] = await Promise.all([
+      roleRepository.getUserRoleKeys(user.id),
+      roleRepository.getPermissionKeys(user.id)
+    ])
+
     const tokens = await this.issueTokens({
       userId: user.id,
       organizationId: user.organizationId,
@@ -136,7 +152,14 @@ export class AuthService {
     })
 
     return {
-      user: { id: user.id, name: user.name, email: user.email, organizationId: user.organizationId },
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        organizationId: user.organizationId,
+        roles: roleKeys,
+        permissions: permissionKeys
+      },
       tokens
     }
   }

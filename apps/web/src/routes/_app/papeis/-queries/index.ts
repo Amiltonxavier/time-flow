@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import { ApiError } from '@/core/http/api-client'
 import { roleService } from '../-services/role.service'
 import { permissionService } from '../-services/permission.service'
-import type { CreateRolePayload } from '../-types'
+import type { CreateRolePayload, UpdateRolePayload } from '../-types'
 
 export function useRoles() {
   return useQuery({
@@ -52,5 +52,32 @@ export function useCreateRole() {
     },
     onError: (error) =>
       toast.error(error instanceof ApiError ? error.message : 'Não foi possível criar o perfil.')
+  })
+}
+
+export function useUpdateRole() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: UpdateRolePayload }) =>
+      roleService.updateRole(id, payload),
+    onSuccess: () => {
+      toast.success('Perfil atualizado.')
+      invalidateRoles(queryClient)
+    },
+    onError: (error) =>
+      toast.error(error instanceof ApiError ? error.message : 'Não foi possível atualizar o perfil.')
+  })
+}
+
+export function useDeleteRole() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => roleService.deleteRole(id),
+    onSuccess: () => {
+      toast.success('Perfil eliminado.')
+      invalidateRoles(queryClient)
+    },
+    onError: (error) =>
+      toast.error(error instanceof ApiError ? error.message : 'Não foi possível eliminar o perfil.')
   })
 }

@@ -11,3 +11,9 @@ export interface CreateRolePayload {
   description?: string
   permissionKeys: string[]
 }
+
+export interface UpdateRolePayload {
+  name?: string
+  description?: string
+  permissionKeys?: string[]
+}

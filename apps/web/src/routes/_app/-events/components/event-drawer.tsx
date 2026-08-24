@@ -26,6 +26,7 @@ import { useCancelEvent, useCompleteEvent, useConfirmEvent, useDeleteEvent, useP
 import type { EventOperation } from '../services/services'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/shared/components/alert-dialog'
 import { Spinner } from '@/shared/components/skeleton'
+import { useUserPermissions } from '@/core/hooks/use-user-permissions'
 
 export interface EventDrawerProps {
   open: boolean
@@ -37,7 +38,9 @@ export interface EventDrawerProps {
 export function EventDrawer({ open, onOpenChange, eventId, onEdit }: EventDrawerProps) {
   const [operation, setOperation] = useState<EventOperation | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const canModify = typeof onEdit === 'function'
+  const { has } = useUserPermissions()
+  const canUpdate = has('event:update')
+  const canModify = typeof onEdit === 'function' && canUpdate
   const { data: event, isPending } = useEventDetail(eventId, open)
   const { data: history } = useEventHistory(eventId, open)
 
@@ -105,7 +108,7 @@ export function EventDrawer({ open, onOpenChange, eventId, onEdit }: EventDrawer
   return (
     <>
       <Drawer open={open} onOpenChange={onOpenChange}>
-        <DrawerContent className='max-5xl'>
+        <DrawerContent className='lg:max-w-6xl w-full'>
           <DrawerHeader>
             <div className="min-w-0 pr-2">
               {isPending || !event ? (
@@ -219,7 +222,7 @@ export function EventDrawer({ open, onOpenChange, eventId, onEdit }: EventDrawer
                   <FileDown className="size-4" aria-hidden />
                   PDF
                 </Button>
-                {!isTerminal(event.status) && (
+                {!isTerminal(event.status) && canUpdate && (
                   <Button variant="outline" onClick={() => onEdit?.(event)}>
                     <Pencil className="size-4" aria-hidden />
                     Editar
@@ -253,25 +256,25 @@ export function EventDrawer({ open, onOpenChange, eventId, onEdit }: EventDrawer
       )}
 
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Eliminar evento</AlertDialogTitle>
-            <AlertDialogDescription>
-              Tem a certeza que pretende eliminar este evento? Esta ação não pode ser revertida.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel asChild>
-              <Button variant="outline">Voltar</Button>
-            </AlertDialogCancel>
-            <AlertDialogAction asChild>
-              <Button variant="destructive" onClick={handleDelete} loading={deleteMutation.isPending}>
-                Eliminar
-              </Button>
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Eliminar evento</AlertDialogTitle>
+              <AlertDialogDescription>
+                Tem a certeza que pretende eliminar este evento? Esta ação não pode ser revertida.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel asChild>
+                <Button variant="outline">Voltar</Button>
+              </AlertDialogCancel>
+              <AlertDialogAction asChild>
+                <Button variant="destructive" onClick={handleDelete} loading={deleteMutation.isPending}>
+                  Eliminar
+                </Button>
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
     </>
   )
 }

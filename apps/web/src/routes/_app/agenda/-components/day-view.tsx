@@ -9,7 +9,7 @@ export interface DayViewProps {
   date: Date
   events: CalendarEvent[]
   onEventClick: (event: CalendarEvent) => void
-  onSlotClick: (date: Date) => void
+  onSlotClick?: (date: Date) => void
 }
 
 export function DayView({ date, events, onEventClick, onSlotClick }: DayViewProps) {
@@ -26,7 +26,7 @@ export function DayView({ date, events, onEventClick, onSlotClick }: DayViewProp
       const snapped = Math.floor(minutes / 30) * 30
       const target = new Date(date)
       target.setHours(Math.floor(snapped / 60), snapped % 60, 0, 0)
-      onSlotClick(target)
+      onSlotClick?.(target)
     },
     [date, onSlotClick]
   )

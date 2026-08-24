@@ -27,7 +27,7 @@ vi.mock('@/core/http/api-client', () => {
 })
 
 import { api } from '@/core/http/api-client'
-import { userService } from '@/routes/_app/utilizadores/services/user.service'
+import { userService } from '@/routes/_app/utilizadores/-services/user.service'
 import { roleService } from '@/routes/_app/papeis/-services/role.service'
 import { permissionService } from '@/routes/_app/papeis/-services/permission.service'
 
