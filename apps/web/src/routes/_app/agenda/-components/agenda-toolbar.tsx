@@ -2,15 +2,12 @@ import { ChevronLeft, ChevronRight, Plus, FileDown } from 'lucide-react'
 import { format } from 'date-fns'
 import { pt } from 'date-fns/locale'
 import type { CalendarDetail, LocationSummary } from '@/shared/types/api-types'
-import { EVENT_TYPES, EVENT_STATUSES } from '@timeflow/types'
-import { EVENT_TYPE_LABELS, EVENT_STATUS_LABELS } from '@/shared/constants/enums'
 import { Button } from '@/shared/components/button'
-import { MultiSelect } from '@/shared/components/multi-select'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/components/select'
 import { Tabs, TabsList, TabsTrigger } from '@/shared/components/tabs'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/tooltip'
 import { formatLongDate } from '@/shared/utils/date'
 import type { AgendaSearch, AgendaView } from '../-schema/schemas'
+import { FilterBar } from './filter-bar'
 
 export interface AgendaToolbarProps {
   search: AgendaSearch
@@ -45,7 +42,6 @@ export function AgendaToolbar({
   locations,
   canCreateEvent = true
 }: AgendaToolbarProps) {
-  const selectedCalendars = search.calendars ? search.calendars.split(',') : []
   const view = search.view ?? 'week'
 
   return (
@@ -89,47 +85,7 @@ export function AgendaToolbar({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <MultiSelect
-          value={selectedCalendars}
-          onChange={(values) => onChange({ calendars: values.length ? values.join(',') : undefined })}
-          options={calendars.map((c) => ({ value: c.id, label: c.name }))}
-          placeholder="Todas as agendas"
-        />
-        <Select value={search.type ?? 'all'} onValueChange={(v) => onChange({ type: v === 'all' ? undefined : v })}>
-          <SelectTrigger className="w-40" aria-label="Filtrar por tipo">
-            <SelectValue placeholder="Todos os tipos" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todos os tipos</SelectItem>
-            {EVENT_TYPES.map((t) => (
-              <SelectItem key={t} value={t}>{EVENT_TYPE_LABELS[t]}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select value={search.status ?? 'all'} onValueChange={(v) => onChange({ status: v === 'all' ? undefined : v })}>
-          <SelectTrigger className="w-40" aria-label="Filtrar por estado">
-            <SelectValue placeholder="Todos os estados" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todos os estados</SelectItem>
-            {EVENT_STATUSES.map((s) => (
-              <SelectItem key={s} value={s}>{EVENT_STATUS_LABELS[s]}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select value={search.locationId ?? 'all'} onValueChange={(v) => onChange({ locationId: v === 'all' ? undefined : v })}>
-          <SelectTrigger className="w-44" aria-label="Filtrar por local">
-            <SelectValue placeholder="Todos os locais" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todos os locais</SelectItem>
-            {locations.map((l) => (
-              <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      <FilterBar search={search} onChange={onChange} calendars={calendars} locations={locations} />
     </div>
   )
 }

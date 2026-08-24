@@ -1,8 +1,16 @@
 import type { CalendarEvent } from '@/shared/types/api-types'
-import { EVENT_TYPE_COLORS } from '@/shared/constants/enums'
+import { EVENT_TYPE_COLORS, EVENT_STATUS_TONE } from '@/shared/constants/enums'
 import { formatTime } from '@/shared/utils/date'
 import { eventOccupationMinutes, isBlockingType, HOUR_PX } from '../-utils'
 import { cn } from '@/shared/utils/cn'
+
+const STATUS_DOT_COLOR: Record<string, string> = {
+  success: '#22c55e',
+  warning: '#f59e0b',
+  destructive: '#ef4444',
+  info: '#3b82f6',
+  muted: '#a1a1aa'
+}
 
 export interface EventBlockProps {
   event: CalendarEvent
@@ -75,6 +83,11 @@ export function EventBlock({
             )}
             style={{ color: isLight(color) ? '#0f172a' : '#fff' }}
           >
+            <span
+              className="mr-1 inline-block size-1.5 shrink-0 rounded-full align-middle"
+              style={{ backgroundColor: STATUS_DOT_COLOR[EVENT_STATUS_TONE[event.status]] ?? STATUS_DOT_COLOR.muted }}
+              aria-hidden
+            />
             {formatTime(event.startAt)} {event.title}
           </span>
         </div>
@@ -103,7 +116,7 @@ export function EventBlockCompact({ event, onEventClick }: { event: CalendarEven
       style={{ borderColor: `${EVENT_TYPE_COLORS[event.type]}66`, backgroundColor: `${EVENT_TYPE_COLORS[event.type]}1a` }}
       aria-label={event.title}
     >
-      <span className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: EVENT_TYPE_COLORS[event.type] }} aria-hidden />
+      <span className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: STATUS_DOT_COLOR[EVENT_STATUS_TONE[event.status]] ?? STATUS_DOT_COLOR.muted }} aria-hidden />
       <span className="truncate">{formatTime(event.startAt)} {event.title}</span>
     </button>
   )

@@ -9,7 +9,7 @@
 | Tipo | Página privada autenticada com estado sincronizado nos search params da URL |
 | Acesso | Requer sessão autenticada — `authGuard` no `beforeLoad` de `routes/_app/layout.tsx` |
 | Layout | AppLayout — ver [LAYOUTS](../LAYOUTS.md) |
-| Permissões necessárias | Visibilidade do item na sidebar exige `calendar:read`; a rota em si apenas valida autenticação. As operações do drawer não são condicionadas por permissão no cliente (`canModify` = `onEdit` fornecido) — a autorização efetiva é validada no servidor |
+| Permissões necessárias | Visibilidade do item na sidebar exige `calendar:read`. Criação de eventos: `event:create` (esconde botão «Novo evento»,atalho `N` e cliques em slots vazios). Edição no drawer: `event:update` (esconde botão «Editar»). Operações de estado (confirmar/iniciar/concluir/postergar/reagendar) ficam visíveis; cancelar e eliminar dependem do servidor |
 | Objetivo | Visualizar e gerir eventos em 5 vistas (dia, semana, mês, lista, tabela), criar eventos por clique ou formulário, filtrar por agenda/tipo/estado/local, navegar no tempo e exportar PDF |
 | Ficheiros principais | `src/routes/_app/agenda/index.tsx`, `src/features/calendar/pages/agenda-page.tsx`, `src/features/calendar/schemas.ts`, `src/features/calendar/services.ts` |
 | Componentes | `AgendaToolbar`, `DayView`, `WeekView`, `MonthView`, `ListView`, `TableView`, `EventBlock`/`EventBlockCompact`, `EventDrawer`, `EventFormDialog`, `EventOperationDialog`, `ParticipantsPanel`, `PageSkeleton`, `ErrorState` |
@@ -217,7 +217,7 @@ Estrutura: duas linhas `flex flex-wrap items-center justify-between gap-2` dentr
 | Rótulo do período | `p ml-2 min-w-40 truncate text-sm font-medium capitalize` (largura mínima 160px) | `agendaDateLabel(view, date)`: semana → `d – d 'de' MMMM yyyy` (mesmo mês) ou `d MMM – d MMM yyyy` (locale pt); mês → `MMMM yyyy`; dia/lista/tabela → `EEEE, dd 'de' MMMM` (`formatLongDate`) |
 | Vista | `Tabs` com 5 triggers fixos: **Dia, Semana, Mês, Lista, Tabela** (`VIEW_LABELS`) | Altera `?view=` (`day` \| `week` \| `month` \| `list` \| `table`); default `week` |
 | Exportar PDF | `Button outline size="icon"`, ícone `FileDown size-4`, `aria-label="Exportar agenda em PDF"`, tooltip «Exportar em PDF» | Vista dia → `exportDayPdf(anchor, events)`; outras vistas → `exportEventsPdf('Agenda {rótulo}', events)`; eventos ordenados por `startAt` |
-| Novo evento | `Button primary`, ícone `Plus size-4` (16px) | Abre `EventFormDialog` em modo criação com prefill `startAt` = âncora atual (segundos a zero) e `endAt` = +1 hora |
+| Novo evento | `Button primary`, ícone `Plus size-4` (16px), visível apenas com `event:create` | Abre `EventFormDialog` em modo criação com prefill `startAt` = âncora atual (segundos a zero) e `endAt` = +1 hora |
 
 ### Linha 2 — filtros
 
@@ -296,23 +296,18 @@ Contêiner comum: `div.h-full.min-h-[480px]`. Intervalo pedido à API (`rangeFor
 
 ### Vista Tabela (TableView)
 
-Tabela HTML nativa com ordenação própria (React state):
+`DataTableShared` (DataTables.net) com ordenação por qualquer coluna:
 
-- Moldura: `rounded-lg border border-border bg-background overflow-hidden` + `overflow-x-auto` interno.
-- `<table className="w-full text-sm">` (texto base 14px).
-- Cabeçalho: linha `border-b border-border bg-surface-soft`; células `th`
-  `px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-muted` (**16px/10px** de padding);
-  cada cabeçalho é um botão `flex items-center gap-1 hover:text-ink transition-colors` que alterna a ordenação
-  (novo critério → ascendente; mesmo critério → inverte). Ícone: `ChevronUp`/`ChevronDown size-3` (12px) quando ativo,
-  espaço reservado `size-3` quando inativo.
-- Colunas e larguras: Data `w-28` (**112px**, `tabular-nums`) · Início `w-20` (**80px**, `tabular-nums`) ·
-  Título (auto) · Tipo `w-32` (**128px**) · Estado `w-32` (**128px**) · Agenda `w-36` (**144px**).
-- Linhas: `border-b border-border/60 last:border-b-0 hover:bg-surface-soft/50 transition-colors`;
-  células `td px-4 py-2.5`. Data/hora em `text-body-sm text-muted-foreground`;
-  título é botão `text-left text-sm font-medium text-ink hover:underline` (abre o drawer; vazio → «—»);
-  tipo em `Badge tone="default"`; estado em `Badge` com `STATUS_TONE`; agenda em texto `text-muted-foreground`.
-- Ordenação inicial: `startAt` ascendente. Critérios: `date`/`startAt` (timestamp), `title` (lowercase),
-  `type`, `status`, `calendar` (nome).
+- Moldura: `DataTableShared` renderiza `rounded-lg border border-border bg-background` com `overflow-x-auto`.
+- Componente: `DataTableShared` idêntico ao ListView (datatables.net, linguagem PT-PT).
+  Configuração concreta:
+  - Colunas: **Data** (`formatDate` dd/MM/yyyy, `w-120px`) · **Início** (`formatTime`, `w-90px`) ·
+    **Título** (botão `text-left text-sm font-medium text-ink hover:underline` que abre o drawer; vazio → «—») ·
+    **Tipo** (`Badge tone="default"`, `w-130px`) · **Estado** (`Badge` com `STATUS_TONE`, `w-130px`) ·
+    **Agenda** (`calendar?.name ?? '—'`, `w-160px`).
+  - Opções: `order: [[0, 'asc']]` (por data de início).
+- Sem paginação server-side; ordenação/pesquisa/paginação são as defaults do DataTables.
+- Ações: clicar no título de um evento abre o `EventDrawer`.
 
 <a id="modais-e-drawers"></a>
 ## Modais e drawers
@@ -348,8 +343,8 @@ Base [`Drawer`](../DESIGN-SYSTEM.md#drawers-dialogs) (Radix Dialog lateral):
     Vazio: «Sem registos de histórico.»
 - Footer (`flex flex-col-reverse gap-2 border-t bg-surface-soft p-4 sm:flex-row sm:justify-end`):
   - **PDF** (`outline`, `FileDown`) — exporta o evento via `exportEventPdf`.
-  - **Editar** (`outline`, `Pencil`) — oculto em estados terminais (`COMPLETED`/`CANCELLED`/`NO_SHOW`);
-    fecha o drawer e abre o `EventFormDialog` em modo edição.
+  - **Editar** (`outline`, `Pencil`) — oculto em estados terminais (`COMPLETED`/`CANCELLED`/`NO_SHOW`) ou
+    quando o utilizador não tem `event:update`; fecha o drawer e abre o `EventFormDialog` em modo edição.
   - Operações contextuais (`allowedOperations(event)`): botões `variant="destructive"` para `cancel`/`delete`,
     `variant="secondary"` para as restantes; todos `disabled` enquanto alguma mutação estiver pendente.
     Regras por estado: `confirm` (DRAFT/REQUESTED), `start` (CONFIRMED/DRAFT/REQUESTED), `complete`
@@ -479,7 +474,7 @@ refine newEndAt > newStartAt → path ['newEndAt'], 'O fim deve ser posterior ao
 
 Duas vistas usam tabelas — detalhes completos nas respetivas secções: [Vista Lista](#vista-lista-listview)
 (DataTables partilhada, 7 colunas, ordenação por data, exportações CSV/PDF) e
-[Vista Tabela](#vista-tabela-tableview) (tabela nativa, 6 colunas com larguras fixas, ordenação asc/desc por
+[Vista Tabela](#vista-tabela-tableview) (DataTables partilhada, 6 colunas, ordenação asc/desc por
 qualquer coluna, ações: abrir drawer pelo título).
 
 ## Estados da tela
@@ -494,8 +489,9 @@ qualquer coluna, ações: abrir drawer pelo título).
   - Lista/Tabela: `EmptyState` com ícone `CalendarX2`, título «Sem eventos neste período», descrição
     «Não existem eventos agendados para o período selecionado.» (fundo `bg-surface-soft`, raio 24px, padding 40px).
   - Dia/Semana/Mês: sem mensagem específica — apenas a grelha sem blocos (dia mostra a dixa de clique).
-- **Permissões**: nenhum ramo visual depende de permissões no cliente; a visibilidade da rota na sidebar exige
-  `calendar:read` e as operações são autorizadas pelo servidor.
+- **Permissões**: o botão «Novo evento» na toolbar, o atalho `N` e os cliques em slots vazios (dia/semana) ficam
+  ocultos/disabled quando o utilizador não tem `event:update`. O botão «Editar» no drawer fica oculto sem
+  `event:update` ou em estados terminais. A operação de eliminar permanece visível (autorização server-side).
 
 ## Responsividade
 
@@ -537,7 +533,7 @@ Ignorados quando o foco está em `INPUT`/`TEXTAREA`/`SELECT`:
 
 | Tecla | Ação |
 | --- | --- |
-| `N` / `n` | Novo evento com `startAt` = âncora atual (segundos zerados) e `endAt` = +1h |
+| `N` / `n` | Novo evento com `startAt` = âncora atual (segundos zerados) e `endAt` = +1h (apenas com `event:create`) |
 | `T` / `t` | Saltar para hoje (`?date=` atual) |
 | `←` | Período anterior (conforme vista) |
 | `→` | Período seguinte |
@@ -546,7 +542,8 @@ Ignorados quando o foco está em `INPUT`/`TEXTAREA`/`SELECT`:
 
 - Clique num bloco de evento (dia/semana/mês) ou no título (lista/tabela) → abre `EventDrawer` com esse evento
   (`stopPropagation` impede o clique-fundo).
-- Clique no fundo (dia/semana) → snap 30 min → criação pré-preenchida.
+- Clique no fundo (dia/semana) → snap 30 min → criação pré-preenchida (apenas com `event:create`; sem permissão
+  o clique não faz nada).
 - Clique numa célula do mês → muda para vista dia dessa data.
 - Exportar PDF (jsPDF A4 210mm, margem 14mm): cabeçalho 16pt bold + subtítulo «Gerado a {data}»,
   tabela autoTable (fontSize 8, cabeçalho `rgb(37,99,235)`) com colunas Data · Hora · Título · Tipo · Estado ·
@@ -604,7 +601,7 @@ Atributos ARIA presentes no código desta tela:
 │ main (scroll próprio)                                  p-4 · gap-3            │
 │ ┌───────────────────────────────────────────────────────────────────────────┐ │
 │ │ ◀  [Hoje]  ▶   «22 – 28 de agosto 2026»     (Dia|Semana|Mês|Lista|Tabela) │ │
-│ │                                              [⬇ PDF] [+ Novo evento]     │ │
+│ │                                              [⬇ PDF] [+ Novo evento¹]     │ │
 │ │ [Todas as agendas ▾][Todos os tipos ▾][Todos os estados ▾][Todos os locais▾]│
 │ ├───────────────────────────────────────────────────────────────────────────┤ │
 │ │ área da vista (min-h 480px)                                               │ │
@@ -623,4 +620,6 @@ Atributos ARIA presentes no código desta tela:
 │            │ ↳ dialog de operação / eliminar │                                 │
 │            └─────────────────────────────────┘                                 │
 └───────────────────────────────────────────────────────────────────────────────┘
+
+  ¹ visível apenas com permissão event:create
 ```
