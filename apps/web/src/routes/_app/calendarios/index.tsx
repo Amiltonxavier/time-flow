@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useState } from 'react'
-import { CalendarPlus, KeyRound, Pencil, Trash2, Clock } from 'lucide-react'
+import { useState, useCallback } from 'react'
+import { CalendarPlus, KeyRound, Pencil, Trash2, Clock, Download, Upload } from 'lucide-react'
 import { usePageTitle } from '@/app/page-title'
 import { PageHeader } from '@/shared/components/page-header'
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/card'
@@ -23,6 +23,8 @@ import { ACTION_TYPES, type ActionType } from '@/shared/constants/actions'
 import UpdateCalendar from './-components/update'
 import DeleteCalendar from './-components/delete'
 import { CreateCalendar } from './-components/create'
+import { ImportIcsDialog } from './-components/import-ics-dialog'
+import { calendarService } from './-services/calendar.service'
 
 export const Route = createFileRoute('/_app/calendarios/')({
   component: RouteComponent
@@ -46,6 +48,19 @@ function RouteComponent() {
   const [creating, setCreating] = useState(false)
   const [managingAccess, setManagingAccess] = useState<CalendarDetail | null>(null)
   const [managingHours, setManagingHours] = useState<CalendarDetail | null>(null)
+  const [importingTo, setImportingTo] = useState<CalendarDetail | null>(null)
+
+  const handleDownloadCalendarIcs = useCallback(async (calendarId: string) => {
+    const blob = await calendarService.downloadCalendarIcs(calendarId)
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `agenda-${calendarId}.ics`
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+  }, [])
 
   if (isPending) return <PageSkeleton />
   if (isError) return <ErrorState onRetry={() => refetch()} />
@@ -89,6 +104,12 @@ function RouteComponent() {
                       {calendar.isDefault === true && <Badge tone="success">Padrão</Badge>}
                     </div>
                     <div className="flex gap-1">
+                      <Button variant="ghost" size="icon" aria-label={`Exportar ICS de ${calendar.name}`} onClick={() => handleDownloadCalendarIcs(calendar.id)}>
+                        <Download className="size-4" aria-hidden />
+                      </Button>
+                      <Button variant="ghost" size="icon" aria-label={`Importar ICS para ${calendar.name}`} onClick={() => setImportingTo(calendar)}>
+                        <Upload className="size-4" aria-hidden />
+                      </Button>
                       {canUpdate && (
                         <Button variant="ghost" size="icon" aria-label={`Horário de ${calendar.name}`} onClick={() => setManagingHours(calendar)}>
                           <Clock className="size-4" aria-hidden />
@@ -159,6 +180,15 @@ function RouteComponent() {
       {
         creating && <CreateCalendar open={creating} onOpenChange={() => setCreating(false)} />
       }
+
+      {importingTo && (
+        <ImportIcsDialog
+          calendarId={importingTo.id}
+          calendarName={importingTo.name}
+          open={!!importingTo}
+          onOpenChange={(open) => !open && setImportingTo(null)}
+        />
+      )}
     </>
 
   )

@@ -18,6 +18,7 @@ import { CalendarDays, Clock, FileDown, History, MapPin, Pencil, Users } from 'l
 import { formatDateTime } from '@/shared/utils/date'
 import { HISTORY_ACTION_LABELS } from '@/shared/constants/enums'
 import { exportEventPdf } from '../exports/pdf'
+import { eventService } from '../services/event.service'
 import { allowedOperations, isTerminal, operationLabel } from '../services/services'
 import { EventOperationDialog } from './event-operations'
 import { ParticipantsPanel } from './participants-panel'
@@ -103,6 +104,19 @@ export function EventDrawer({ open, onOpenChange, eventId, onEdit }: EventDrawer
     await deleteMutation.mutateAsync(event.id)
     setConfirmDelete(false)
     onOpenChange(false)
+  }
+
+  const handleDownloadIcs = async () => {
+    if (!event) return
+    const blob = await eventService.downloadEventIcs(event.id)
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `evento-${event.title.replace(/\s+/g, '-').toLowerCase()}.ics`
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
   }
 
   return (
@@ -221,6 +235,10 @@ export function EventDrawer({ open, onOpenChange, eventId, onEdit }: EventDrawer
                 <Button variant="outline" onClick={() => exportEventPdf(event)}>
                   <FileDown className="size-4" aria-hidden />
                   PDF
+                </Button>
+                <Button variant="outline" onClick={handleDownloadIcs}>
+                  <CalendarDays className="size-4" aria-hidden />
+                  ICS
                 </Button>
                 {!isTerminal(event.status) && canUpdate && (
                   <Button variant="outline" onClick={() => onEdit?.(event)}>

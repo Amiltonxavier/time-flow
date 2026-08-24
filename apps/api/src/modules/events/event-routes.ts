@@ -3,6 +3,8 @@ import { authorize } from '../../app/plugins/auth-guard.js'
 import { ok, list } from '../../shared/helpers/response.js'
 import { buildMeta, toPagination } from '../../shared/utils/pagination.js'
 import { eventService } from './event-service.js'
+import { icsService } from './ics-service.js'
+import { icsImportService } from './ics-import-service.js'
 import {
   cancelBodySchema,
   confirmBodySchema,
@@ -13,6 +15,7 @@ import {
   rescheduleBodySchema,
   updateEventBodySchema
 } from './event-schemas.js'
+import { importIcsParamsSchema, importIcsBodySchema } from './ics-schemas.js'
 import { participantRoutes } from '../participants/participant-routes.js'
 import { eventHistoryService } from '../event-history/event-history-service.js'
 
@@ -185,6 +188,59 @@ export default async function eventRoutes(app: FastifyInstance) {
       userAgent: request.headers['user-agent'] ?? undefined
     })
     return ok(reply, event)
+  })
+
+  // ── ICS Export ──────────────────────────────────────────────
+
+  app.get('/:id/ical', {
+    preHandler: authorize('event:read'),
+    schema: { tags: ['events'], summary: 'Exportar evento como ficheiro .ics', security: [{ bearerAuth: [] }] }
+  }, async (request, reply) => {
+    const actor = request.actor!
+    const { id } = eventParamsSchema.parse(request.params)
+    const ics = await icsService.generateEventIcs(actor.organizationId, id)
+    const filename = `evento-${id}.ics`
+    return reply
+      .header('Content-Type', 'text/calendar; charset=utf-8')
+      .header('Content-Disposition', `attachment; filename="${filename}"`)
+      .send(ics)
+  })
+
+  app.post('/import-ics/:calendarId', {
+    preHandler: authorize('event:create'),
+    schema: { tags: ['events'], summary: 'Importar eventos de ficheiro .ics para uma agenda', security: [{ bearerAuth: [] }] }
+  }, async (request, reply) => {
+    const actor = request.actor!
+    const { calendarId } = importIcsParamsSchema.parse(request.params)
+    const body = importIcsBodySchema.parse(request.body ?? {})
+
+    const parts = request.parts()
+    let fileContent = ''
+
+    for await (const part of parts) {
+      if (part.type === 'file') {
+        const buffer = await part.toBuffer()
+        fileContent = buffer.toString('utf-8')
+      }
+    }
+
+    if (!fileContent) {
+      return reply.status(400).send({
+        success: false,
+        error: { code: 'ICS_NO_FILE', message: 'Nenhum ficheiro ICS fornecido.' }
+      })
+    }
+
+    const result = await icsImportService.importToCalendar(
+      actor.organizationId,
+      calendarId,
+      actor.userId,
+      fileContent,
+      { defaultType: body.defaultType, skipDuplicates: body.skipDuplicates },
+      { ip: request.ip, userAgent: request.headers['user-agent'] ?? undefined }
+    )
+
+    return ok(reply, result)
   })
 
   await app.register(participantRoutes, { prefix: '/:eventId/participants' })

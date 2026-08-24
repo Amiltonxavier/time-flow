@@ -1,6 +1,8 @@
 import { api } from '@/core/http/api-client'
 import type { CalendarDetail } from '@/shared/types/api-types'
 import type { CreateCalendarPayload, GrantCalendarAccessPayload, UpdateCalendarPayload, WorkingHoursEntry } from '../-types'
+import { tokenCookie } from '@/core/auth/token-cookie'
+import { API_BASE, API_PREFIX } from '@/core/config/env'
 
 
 class CalendarServices {
@@ -114,6 +116,17 @@ class CalendarServices {
     }>(
       `${this.baseUrl}/${id}/working-hours`
     )
+  }
+
+  // ── ICS ─────────────────────────────────────────────
+
+  async downloadCalendarIcs(calendarId: string): Promise<Blob> {
+    const token = tokenCookie.get()
+    const response = await fetch(`${API_BASE}${API_PREFIX}${this.baseUrl}/${calendarId}/ical`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    })
+    if (!response.ok) throw new Error('Falha ao descargar ficheiro ICS.')
+    return response.blob()
   }
 }
 

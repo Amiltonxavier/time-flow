@@ -158,6 +158,27 @@ export function useDeleteEvent() {
   })
 }
 
+export function useImportIcs() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ calendarId, file, options }: {
+      calendarId: string
+      file: File
+      options?: { defaultType?: string; skipDuplicates?: boolean }
+    }) => eventService.importIcs(calendarId, file, options),
+    onSuccess: (result) => {
+      const { imported, skipped, errors } = result.data
+      if (errors.length > 0) {
+        toast.warning(`${imported} evento(s) importado(s), ${skipped} ignorado(s), ${errors.length} erro(s).`)
+      } else {
+        toast.success(`${imported} evento(s) importado(s) com sucesso.`)
+      }
+      invalidateEventCaches(queryClient)
+    },
+    onError: handleEventError
+  })
+}
+
 function handleEventError(error: unknown): void {
   if (error instanceof ApiError) {
     if (error.code === 'EVENT_CONFLICT') {

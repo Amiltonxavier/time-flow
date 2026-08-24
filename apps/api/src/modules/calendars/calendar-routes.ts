@@ -5,6 +5,7 @@ import { ok, list } from '../../shared/helpers/response.js'
 import { buildMeta, toPagination } from '../../shared/utils/pagination.js'
 import { auditService } from '../audit-logs/audit-service.js'
 import { calendarService } from './calendar-service.js'
+import { icsService } from '../events/ics-service.js'
 import {
   calendarParamsSchema,
   createCalendarBodySchema,
@@ -163,5 +164,21 @@ export default async function calendarRoutes(app: FastifyInstance) {
     const { id } = calendarParamsSchema.parse(request.params)
     const workingHours = await calendarService.listWorkingHours(actor.organizationId, id)
     return ok(reply, workingHours)
+  })
+
+  // ── ICS Export ──────────────────────────────────────────────
+
+  app.get('/:id/ical', {
+    preHandler: authorize('calendar:read'),
+    schema: { tags: ['calendars'], summary: 'Exportar agenda completa como ficheiro .ics', security: [{ bearerAuth: [] }] }
+  }, async (request, reply) => {
+    const actor = request.actor!
+    const { id } = calendarParamsSchema.parse(request.params)
+    const { ics, calendarName } = await icsService.generateCalendarIcs(actor.organizationId, id)
+    const filename = `${calendarName.replace(/\s+/g, '-').toLowerCase()}.ics`
+    return reply
+      .header('Content-Type', 'text/calendar; charset=utf-8')
+      .header('Content-Disposition', `attachment; filename="${filename}"`)
+      .send(ics)
   })
 }

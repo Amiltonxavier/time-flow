@@ -1,6 +1,7 @@
 import Fastify, { type FastifyInstance } from 'fastify'
 import type { LoggerOptions } from 'pino'
 import { loggerOptions } from '../infrastructure/logger/logger.js'
+import multipart from '@fastify/multipart'
 
 import requestIdPlugin from './plugins/request-id.js'
 import securityPlugin from './plugins/security.js'
@@ -39,6 +40,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   await app.register(jwtPlugin)
   await app.register(errorHandlerPlugin)
   await app.register(swaggerPlugin)
+  await app.register(multipart, { limits: { fileSize: 5 * 1024 * 1024 } })
 
   await app.register(healthRoutes, { prefix: '/health' })
   await app.register(authRoutes, { prefix: '/api/v1/auth' })

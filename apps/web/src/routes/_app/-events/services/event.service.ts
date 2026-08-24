@@ -6,6 +6,8 @@ import type {
 } from '@/shared/types/api-types'
 import type { RescheduleForm } from '../schema/schemas'
 import type { AddParticipantPayload, CreateEventPayload, EventsQuery, UpdateEventPayload, UpdateParticipantPayload } from '../types/index'
+import { tokenCookie } from '@/core/auth/token-cookie'
+import { API_BASE, API_PREFIX } from '@/core/config/env'
 
 
 class EventServices {
@@ -244,6 +246,35 @@ class EventServices {
     }>(
       `${this.baseUrl}/${eventId}/participants/${participantId}`
     )
+  }
+
+  // ── ICS ─────────────────────────────────────────────
+
+  async downloadEventIcs(eventId: string): Promise<Blob> {
+    const token = tokenCookie.get()
+    const response = await fetch(`${API_BASE}${API_PREFIX}${this.baseUrl}/${eventId}/ical`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    })
+    if (!response.ok) throw new Error('Falha ao descargar ficheiro ICS.')
+    return response.blob()
+  }
+
+  async importIcs(
+    calendarId: string,
+    file: File,
+    options?: { defaultType?: string; skipDuplicates?: boolean }
+  ): Promise<{
+    data: { imported: number; skipped: number; errors: Array<{ uid: string | null; summary: string; reason: string }> }
+  }> {
+    const formData = new FormData()
+    formData.append('file', file)
+    if (options?.defaultType) formData.append('defaultType', options.defaultType)
+    if (options?.skipDuplicates !== undefined) formData.append('skipDuplicates', String(options.skipDuplicates))
+    return api.post<{
+      imported: number
+      skipped: number
+      errors: Array<{ uid: string | null; summary: string; reason: string }>
+    }>(`${this.baseUrl}/import-ics/${calendarId}`, formData)
   }
 }
 
