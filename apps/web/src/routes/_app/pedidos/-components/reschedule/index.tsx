@@ -57,10 +57,14 @@ export default function RescheduleMeetingRequest({ onOpenChange, open, selected 
                 control={control}
                 name="requestedStartAt"
                 render={({ field }) => (
-                  <DateTimePicker value={field.value ? new Date(field.value) : undefined} onChange={(date) => field.onChange(date?.toISOString() ?? '')} />
+                  <DateTimePicker
+                    value={field.value ? new Date(field.value) : undefined}
+                    onChange={(date) => field.onChange(date?.toISOString() ?? '')}
+                  />
                 )}
               />
             </FormField>
+            <br />
             <FormField name="requestedEndAt" label="Fim proposto" required error={errors.requestedEndAt?.message}>
               <Controller
                 control={control}

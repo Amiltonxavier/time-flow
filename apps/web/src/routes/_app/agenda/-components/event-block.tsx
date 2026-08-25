@@ -1,8 +1,9 @@
 import type { CalendarEvent } from '@/shared/types/api-types'
 import { EVENT_TYPE_COLORS, EVENT_STATUS_TONE } from '@/shared/constants/enums'
-import { formatTime } from '@/shared/utils/date'
-import { eventOccupationMinutes, isBlockingType, HOUR_PX } from '../-utils'
+import { withAlpha, isLightColor } from '@/shared/utils/color'
+import { eventOccupationMinutes, isBlockingType } from '../-utils'
 import { cn } from '@/shared/utils/cn'
+import { dateHelper } from '@/core/helpers/date-helper'
 
 const STATUS_DOT_COLOR: Record<string, string> = {
   success: '#22c55e',
@@ -11,6 +12,13 @@ const STATUS_DOT_COLOR: Record<string, string> = {
   info: '#3b82f6',
   muted: '#a1a1aa'
 }
+
+/** Opacidades usadas nos blocos, nomeadas em vez de sufixos hex "mágicos" (1a/55/d9). */
+const ALPHA = {
+  occupied: 0.1, // fundo do bloco inteiro (duração real + margens)
+  busy: 0.85, // faixa que representa a duração real do evento
+  busyBlocked: 0.33 // idem, para tipos de bloqueio (menos destaque)
+} as const
 
 export interface EventBlockProps {
   event: CalendarEvent
@@ -30,18 +38,24 @@ export function EventBlock({
   className
 }: EventBlockProps) {
   const { occupiedFromMin, occupiedUntilMin } = eventOccupationMinutes(event)
-  const startMin = new Date(event.startAt).getHours() * 60 + new Date(event.startAt).getMinutes()
-  const endMin = new Date(event.endAt).getHours() * 60 + new Date(event.endAt).getMinutes()
+  const startMin = dateHelper.minutesOfDay(new Date(event.startAt))
+  const endMin = dateHelper.minutesOfDay(new Date(event.endAt))
 
-  const top = occupiedFromMin * (HOUR_PX / 60)
-  const height = (occupiedUntilMin - occupiedFromMin) * (HOUR_PX / 60)
-  const startOffset = (startMin - occupiedFromMin) * (HOUR_PX / 60)
-  const endOffset = (endMin - occupiedFromMin) * (HOUR_PX / 60)
+  // Bloco inteiro: duração real + margens de preparação/atraso/fecho
+  const top = dateHelper.minutesToPx(occupiedFromMin)
+  const height = dateHelper.minutesToPx(occupiedUntilMin - occupiedFromMin)
+
+  // Faixa "ocupada": só a duração real, posicionada dentro do bloco acima
+  const busyOffset = dateHelper.minutesToPx(startMin - occupiedFromMin)
+  const busyHeight = Math.max(dateHelper.minutesToPx(endMin - startMin), 0)
+
   const width = columnCount > 1 ? `${(100 / columnCount) * 0.97}%` : '100%'
   const left = columnCount > 1 ? `${(100 / columnCount) * column + 0.5}%` : '0%'
 
   const color = EVENT_TYPE_COLORS[event.type]
   const blocked = isBlockingType(event.type)
+  const statusColor = STATUS_DOT_COLOR[EVENT_STATUS_TONE[event.status]] ?? STATUS_DOT_COLOR.muted
+  const textColor = isLightColor(color) ? '#0f172a' : '#fff'
 
   return (
     <button
@@ -50,45 +64,33 @@ export function EventBlock({
         e.stopPropagation()
         onEventClick?.(event)
       }}
+      aria-label={`${event.title} ${dateHelper.formatTime(event.startAt)}–${dateHelper.formatTime(event.endAt)}`}
       className={cn(
         'group absolute overflow-hidden rounded-md border text-left transition-colors',
         'hover:brightness-95 focus-visible:outline-2 focus-visible:outline-ring',
         className
       )}
-      style={{
-        top,
-        height,
-        left,
-        width,
-        borderColor: color,
-        backgroundColor: `${color}1a`
-      }}
-      aria-label={`${event.title} ${formatTime(event.startAt)}–${formatTime(event.endAt)}`}
+      style={{ top, height, left, width, borderColor: color, backgroundColor: withAlpha(color, ALPHA.occupied) }}
     >
-      <div
-        className={cn('flex h-full w-full flex-col px-1.5 py-0.5', compact && 'px-1 py-0')}
-      >
+      <div className={cn('flex h-full w-full flex-col px-1.5 py-0.5', compact && 'px-1 py-0')}>
         <div
           className="w-full"
           style={{
-            marginTop: startOffset,
-            height: Math.max(endOffset - startOffset, 0),
-            backgroundColor: `${color}${blocked ? '55' : 'd9'}`
+            marginTop: busyOffset,
+            height: busyHeight,
+            backgroundColor: withAlpha(color, blocked ? ALPHA.busyBlocked : ALPHA.busy)
           }}
         >
           <span
-            className={cn(
-              'block truncate px-0.5 font-medium',
-              compact ? 'text-[10px] leading-4' : 'text-xs leading-5'
-            )}
-            style={{ color: isLight(color) ? '#0f172a' : '#fff' }}
+            className={cn('block truncate px-0.5 font-medium', compact ? 'text-[10px] leading-4' : 'text-xs leading-5')}
+            style={{ color: textColor }}
           >
             <span
               className="mr-1 inline-block size-1.5 shrink-0 rounded-full align-middle"
-              style={{ backgroundColor: STATUS_DOT_COLOR[EVENT_STATUS_TONE[event.status]] ?? STATUS_DOT_COLOR.muted }}
+              style={{ backgroundColor: statusColor }}
               aria-hidden
             />
-            {formatTime(event.startAt)} {event.title}
+            {dateHelper.formatTime(event.startAt)} {event.title}
           </span>
         </div>
       </div>
@@ -96,15 +98,16 @@ export function EventBlock({
   )
 }
 
-function isLight(hex: string): boolean {
-  const value = hex.replace('#', '')
-  const r = parseInt(value.slice(0, 2), 16)
-  const g = parseInt(value.slice(2, 4), 16)
-  const b = parseInt(value.slice(4, 6), 16)
-  return (r * 299 + g * 587 + b * 114) / 1000 > 150
-}
+export function EventBlockCompact({
+  event,
+  onEventClick
+}: {
+  event: CalendarEvent
+  onEventClick?: (event: CalendarEvent) => void
+}) {
+  const color = EVENT_TYPE_COLORS[event.type]
+  const statusColor = STATUS_DOT_COLOR[EVENT_STATUS_TONE[event.status]] ?? STATUS_DOT_COLOR.muted
 
-export function EventBlockCompact({ event, onEventClick }: { event: CalendarEvent; onEventClick?: (e: CalendarEvent) => void }) {
   return (
     <button
       type="button"
@@ -112,12 +115,14 @@ export function EventBlockCompact({ event, onEventClick }: { event: CalendarEven
         e.stopPropagation()
         onEventClick?.(event)
       }}
-      className="flex w-full items-center gap-1.5 overflow-hidden rounded border px-1.5 py-0.5 text-left text-xs hover:brightness-95"
-      style={{ borderColor: `${EVENT_TYPE_COLORS[event.type]}66`, backgroundColor: `${EVENT_TYPE_COLORS[event.type]}1a` }}
       aria-label={event.title}
+      className="flex w-full items-center gap-1.5 overflow-hidden rounded border px-1.5 py-0.5 text-left text-xs hover:brightness-95"
+      style={{ borderColor: withAlpha(color, 0.4), backgroundColor: withAlpha(color, ALPHA.occupied) }}
     >
-      <span className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: STATUS_DOT_COLOR[EVENT_STATUS_TONE[event.status]] ?? STATUS_DOT_COLOR.muted }} aria-hidden />
-      <span className="truncate">{formatTime(event.startAt)} {event.title}</span>
+      <span className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: statusColor }} aria-hidden />
+      <span className="truncate">
+        {dateHelper.formatTime(event.startAt)} {event.title}
+      </span>
     </button>
   )
 }

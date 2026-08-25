@@ -26,7 +26,7 @@ export function CreateMeetingRequest({ onOpenChange, open, calendars }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Novo pedido de reunião</DialogTitle>
           <DialogDescription>Envie uma proposta de reunião para uma agenda.</DialogDescription>

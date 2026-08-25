@@ -61,7 +61,7 @@ export function DateTimePicker({
           onValueChange={(t) => onChange(apply(current, t))}
           disabled={disabled}
         >
-          <SelectTrigger id={id} className="w-28 shrink-0" aria-label="Hora">
+          <SelectTrigger id={id} className="w-full shrink-0" aria-label="Hora">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

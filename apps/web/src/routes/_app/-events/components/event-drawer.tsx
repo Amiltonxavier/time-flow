@@ -1,5 +1,8 @@
 import { useState } from 'react'
-import type { CalendarEvent, EventHistoryItem } from '@/shared/types/api-types'
+import type {
+  CalendarEvent,
+  EventHistoryItem,
+} from '@/shared/types/api-types'
 import {
   Drawer,
   DrawerBody,
@@ -8,26 +11,51 @@ import {
   DrawerDescription,
   DrawerFooter,
   DrawerHeader,
-  DrawerTitle
+  DrawerTitle,
 } from '@/shared/components/drawer'
-import { EventTypeBadge, EventStatusBadge, EventPriorityBadge } from './event-badge'
+import {
+  EventTypeBadge,
+  EventStatusBadge,
+  EventPriorityBadge,
+} from './event-badge'
 import { Button } from '@/shared/components/button'
 import { Separator } from '@/shared/components/separator'
 import { DetailItem, EventRange } from './event-meta'
-import { CalendarDays, Clock, FileDown, History, MapPin, Pencil, Users } from 'lucide-react'
+import {
+  CalendarDays,
+  Clock,
+  FileDown,
+  History,
+  MapPin,
+  Pencil,
+  Play,
+  Check,
+  Clock3,
+  Ban,
+  Trash2,
+  Users,
+} from 'lucide-react'
 import { formatDateTime } from '@/shared/utils/date'
 import { HISTORY_ACTION_LABELS } from '@/shared/constants/enums'
 import { exportEventPdf } from '../exports/pdf'
 import { eventService } from '../services/event.service'
-import { allowedOperations, isTerminal, operationLabel } from '../services/services'
-import { EventOperationDialog } from './event-operations'
+import { isTerminal } from '../services/services'
 import { ParticipantsPanel } from './participants-panel'
-import { useEventDetail, useEventHistory } from '../queries'
-import { useCancelEvent, useCompleteEvent, useConfirmEvent, useDeleteEvent, usePostponeEvent, useRescheduleEvent, useStartEvent } from '../queries/'
-import type { EventOperation } from '../services/services'
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/shared/components/alert-dialog'
+import {
+  useEventDetail,
+  useEventHistory,
+} from '../queries'
 import { Spinner } from '@/shared/components/skeleton'
 import { useUserPermissions } from '@/core/hooks/use-user-permissions'
+import { DeleteEvent } from './delete-event'
+import { useSelected } from '@/core/hooks/use-selected'
+import { ActionEventType } from '../-constant'
+import { CancelConfirmEvent } from './cancel-confirm-event'
+import { PostPoneEvent } from './postpone-event'
+import { ConfirmEvent } from './confirm-event'
+import { EventRescheduleForm } from './re-schedule-event'
+import { StartEvent } from './start-event'
+import { CompleteEvent } from './complete-event'
 
 export interface EventDrawerProps {
   open: boolean
@@ -36,99 +64,78 @@ export interface EventDrawerProps {
   onEdit?: (event: CalendarEvent) => void
 }
 
-export function EventDrawer({ open, onOpenChange, eventId, onEdit }: EventDrawerProps) {
-  const [operation, setOperation] = useState<EventOperation | null>(null)
-  const [confirmDelete, setConfirmDelete] = useState(false)
+export function EventDrawer({
+  open,
+  onOpenChange,
+  eventId,
+  onEdit,
+}: EventDrawerProps) {
+  const {
+    clearSelection,
+    isSelected,
+    onSelect,
+    selectedAction,
+    selectedItem,
+  } = useSelected<CalendarEvent, ActionEventType>()
+
   const { has } = useUserPermissions()
+
   const canUpdate = has('event:update')
   const canModify = typeof onEdit === 'function' && canUpdate
-  const { data: event, isPending } = useEventDetail(eventId, open)
-  const { data: history } = useEventHistory(eventId, open)
 
-  const confirmMutation = useConfirmEvent()
-  const startMutation = useStartEvent()
-  const completeMutation = useCompleteEvent()
-  const cancelMutation = useCancelEvent()
-  const postponeMutation = usePostponeEvent()
-  const rescheduleMutation = useRescheduleEvent()
-  const deleteMutation = useDeleteEvent()
+  const { data: event, isPending } = useEventDetail(
+    eventId,
+    open,
+  )
 
-  const busy =
-    confirmMutation.isPending ||
-    startMutation.isPending ||
-    completeMutation.isPending ||
-    cancelMutation.isPending ||
-    postponeMutation.isPending ||
-    rescheduleMutation.isPending ||
-    deleteMutation.isPending
-
-  const handleOperation = async (op: EventOperation, payload?: { reason?: string; newStartAt?: string; newEndAt?: string }) => {
-    if (!event) return
-    switch (op) {
-      case 'confirm':
-        await confirmMutation.mutateAsync({ id: event.id })
-        break
-      case 'start':
-        await startMutation.mutateAsync(event.id)
-        break
-      case 'complete':
-        await completeMutation.mutateAsync(event.id)
-        break
-      case 'cancel':
-        if (payload?.reason) await cancelMutation.mutateAsync({ id: event.id, reason: payload.reason })
-        break
-      case 'postpone':
-        if (payload?.newStartAt && payload.newEndAt && payload.reason) {
-          await postponeMutation.mutateAsync({
-            id: event.id,
-            payload: { newStartAt: payload.newStartAt, newEndAt: payload.newEndAt, reason: payload.reason }
-          })
-        }
-        break
-      case 'reschedule':
-        if (payload?.newStartAt && payload.newEndAt && payload.reason) {
-          await rescheduleMutation.mutateAsync({
-            id: event.id,
-            payload: { newStartAt: payload.newStartAt, newEndAt: payload.newEndAt, reason: payload.reason }
-          })
-        }
-        break
-      default:
-        return
-    }
-    setOperation(null)
-  }
-
-  const handleDelete = async () => {
-    if (!event) return
-    await deleteMutation.mutateAsync(event.id)
-    setConfirmDelete(false)
-    onOpenChange(false)
-  }
+  const { data: history } = useEventHistory(
+    eventId,
+    open,
+  )
 
   const handleDownloadIcs = async () => {
     if (!event) return
+
     const blob = await eventService.downloadEventIcs(event.id)
+
     const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `evento-${event.title.replace(/\s+/g, '-').toLowerCase()}.ics`
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
+
+    const anchor = document.createElement('a')
+
+    anchor.href = url
+    anchor.download = `evento-${event.title
+      .replace(/\s+/g, '-')
+      .toLowerCase()}.ics`
+
+    document.body.appendChild(anchor)
+    anchor.click()
+    document.body.removeChild(anchor)
+
     URL.revokeObjectURL(url)
+  }
+
+  const handleAction = (action: ActionEventType) => {
+    if (!event) return
+
+    onSelect(event, action)
   }
 
   return (
     <>
-      <Drawer open={open} onOpenChange={onOpenChange}>
-        <DrawerContent className='lg:max-w-6xl w-full'>
+      <Drawer
+        open={open}
+        onOpenChange={onOpenChange}
+      >
+        <DrawerContent className="lg:max-w-6xl w-full">
           <DrawerHeader>
             <div className="min-w-0 pr-2">
               {isPending || !event ? (
                 <div className="flex items-center gap-2 py-1">
                   <Spinner className="size-4" />
-                  <span className="text-sm text-muted-foreground">A carregar evento…</span>
+
+                  <span className="text-sm text-muted-foreground">
+                    A carregar evento…
+                  </span>
                 </div>
               ) : (
                 <>
@@ -137,15 +144,35 @@ export function EventDrawer({ open, onOpenChange, eventId, onEdit }: EventDrawer
                     <EventStatusBadge status={event.status} />
                     <EventPriorityBadge priority={event.priority} />
                   </div>
-                  <DrawerTitle className="break-words">{event.title}</DrawerTitle>
+
+                  <DrawerTitle className="break-words">
+                    {event.title}
+                  </DrawerTitle>
+
                   <DrawerDescription className="mt-1 flex flex-col gap-1">
-                    <EventRange startAt={event.startAt} endAt={event.endAt} />
+                    <EventRange
+                      startAt={event.startAt}
+                      endAt={event.endAt}
+                    />
+
                     {event.calendar && (
                       <span className="inline-flex items-center gap-1 text-xs">
-                        <CalendarDays className="size-3.5" aria-hidden />
+                        <CalendarDays
+                          className="size-3.5"
+                          aria-hidden
+                        />
+
                         {event.calendar.name}
+
                         {event.calendar.color && (
-                          <span className="size-2 rounded-full" style={{ backgroundColor: event.calendar.color }} aria-hidden />
+                          <span
+                            className="size-2 rounded-full"
+                            style={{
+                              backgroundColor:
+                                event.calendar.color,
+                            }}
+                            aria-hidden
+                          />
                         )}
                       </span>
                     )}
@@ -153,6 +180,7 @@ export function EventDrawer({ open, onOpenChange, eventId, onEdit }: EventDrawer
                 </>
               )}
             </div>
+
             <DrawerCloseButton />
           </DrawerHeader>
 
@@ -161,44 +189,85 @@ export function EventDrawer({ open, onOpenChange, eventId, onEdit }: EventDrawer
               <DrawerBody>
                 <div className="flex flex-col gap-4">
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <DetailItem icon={Clock} label="Início" value={formatDateTime(event.startAt)} />
-                    <DetailItem icon={Clock} label="Fim" value={formatDateTime(event.endAt)} />
-                    <DetailItem icon={MapPin} label="Local" value={event.location?.name ?? '—'} />
-                    <DetailItem icon={Users} label="Participantes" value={String(event.participants?.length ?? 0)} />
+                    <DetailItem
+                      icon={Clock}
+                      label="Início"
+                      value={formatDateTime(event.startAt)}
+                    />
+
+                    <DetailItem
+                      icon={Clock}
+                      label="Fim"
+                      value={formatDateTime(event.endAt)}
+                    />
+
+                    <DetailItem
+                      icon={MapPin}
+                      label="Local"
+                      value={event.location?.name ?? '—'}
+                    />
+
+                    <DetailItem
+                      icon={Users}
+                      label="Participantes"
+                      value={String(
+                        event.participants?.length ?? 0,
+                      )}
+                    />
                   </div>
 
                   {event.isPrivate && (
                     <p className="rounded-md border border-warning/40 bg-warning/15 px-3 py-2 text-sm">
-                      Evento privado — apenas utilizadores com acesso de escrita veem o conteúdo.
+                      Evento privado — apenas utilizadores com
+                      acesso de escrita veem o conteúdo.
                     </p>
                   )}
 
                   {event.description && (
                     <div>
-                      <p className="mb-1 text-xs text-muted-foreground">Descrição</p>
-                      <p className="whitespace-pre-wrap text-sm">{event.description}</p>
+                      <p className="mb-1 text-xs text-muted-foreground">
+                        Descrição
+                      </p>
+
+                      <p className="whitespace-pre-wrap text-sm">
+                        {event.description}
+                      </p>
                     </div>
                   )}
 
                   {event.cancellationReason && (
                     <p className="rounded-md border border-border bg-muted/50 px-3 py-2 text-sm">
-                      <span className="font-medium">Motivo do cancelamento:</span> {event.cancellationReason}
+                      <span className="font-medium">
+                        Motivo do cancelamento:
+                      </span>{' '}
+                      {event.cancellationReason}
                     </p>
                   )}
+
                   {event.postponeReason && (
                     <p className="rounded-md border border-border bg-muted/50 px-3 py-2 text-sm">
-                      <span className="font-medium">Motivo da postergação:</span> {event.postponeReason}
+                      <span className="font-medium">
+                        Motivo do adiamento:
+                      </span>{' '}
+                      {event.postponeReason}
                     </p>
                   )}
+
                   {event.rescheduleReason && (
                     <p className="rounded-md border border-border bg-muted/50 px-3 py-2 text-sm">
-                      <span className="font-medium">Motivo do reagendamento:</span> {event.rescheduleReason}
+                      <span className="font-medium">
+                        Motivo do reagendamento:
+                      </span>{' '}
+                      {event.rescheduleReason}
                     </p>
                   )}
 
                   <Separator />
 
-                  <ParticipantsPanel eventId={event.id} canEdit={canModify} />
+                  <ParticipantsPanel
+                    eventId={event.id}
+                    canEdit={canModify}
+                  />
 
                   <Separator />
 
@@ -207,92 +276,258 @@ export function EventDrawer({ open, onOpenChange, eventId, onEdit }: EventDrawer
                       <History className="size-4" aria-hidden />
                       Histórico
                     </p>
+
                     {history && history.length > 0 ? (
                       <ul className="flex flex-col divide-y divide-border rounded-md border border-border">
-                        {history.map((item: EventHistoryItem) => (
-                          <li key={item.id} className="flex flex-col gap-0.5 px-3 py-2">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-sm font-medium">
-                                {HISTORY_ACTION_LABELS[item.action] ?? item.action}
-                              </span>
-                              <span className="shrink-0 text-xs text-muted-foreground">
-                                {formatDateTime(item.createdAt)}
-                              </span>
-                            </div>
-                            {item.reason && <p className="text-xs text-muted-foreground">Motivo: {item.reason}</p>}
-                            {item.actor && <p className="text-xs text-muted-foreground">Por {item.actor.name}</p>}
-                          </li>
-                        ))}
+                        {history.map(
+                          (item: EventHistoryItem) => (
+                            <li
+                              key={item.id}
+                              className="flex flex-col gap-0.5 px-3 py-2"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-sm font-medium">
+                                  {HISTORY_ACTION_LABELS[
+                                    item.action
+                                  ] ?? item.action}
+                                </span>
+
+                                <span className="shrink-0 text-xs text-muted-foreground">
+                                  {formatDateTime(
+                                    item.createdAt,
+                                  )}
+                                </span>
+                              </div>
+
+                              {item.reason && (
+                                <p className="text-xs text-muted-foreground">
+                                  Motivo: {item.reason}
+                                </p>
+                              )}
+
+                              {item.actor && (
+                                <p className="text-xs text-muted-foreground">
+                                  Por {item.actor.name}
+                                </p>
+                              )}
+                            </li>
+                          ),
+                        )}
                       </ul>
                     ) : (
-                      <p className="text-sm text-muted-foreground">Sem registos de histórico.</p>
+                      <p className="text-sm text-muted-foreground">
+                        Sem registos de histórico.
+                      </p>
                     )}
                   </div>
                 </div>
               </DrawerBody>
 
-              <DrawerFooter>
-                <Button variant="outline" onClick={() => exportEventPdf(event)}>
-                  <FileDown className="size-4" aria-hidden />
+              <DrawerFooter className="flex-wrap">
+                {/* Exportações */}
+                <Button
+                  variant="outline"
+                  onClick={() => exportEventPdf(event)}
+                >
+                  <FileDown
+                    className="size-4"
+                    aria-hidden
+                  />
                   PDF
                 </Button>
-                <Button variant="outline" onClick={handleDownloadIcs}>
-                  <CalendarDays className="size-4" aria-hidden />
+
+                <Button
+                  variant="outline"
+                  onClick={handleDownloadIcs}
+                >
+                  <CalendarDays
+                    className="size-4"
+                    aria-hidden
+                  />
                   ICS
                 </Button>
-                {!isTerminal(event.status) && canUpdate && (
-                  <Button variant="outline" onClick={() => onEdit?.(event)}>
-                    <Pencil className="size-4" aria-hidden />
+
+                {/* Edição */}
+                {!isTerminal(event.status) && canModify && (
+                  <Button
+                    variant="outline"
+                    onClick={() => onEdit?.(event)}
+                  >
+                    <Pencil
+                      className="size-4"
+                      aria-hidden
+                    />
                     Editar
                   </Button>
                 )}
-                {allowedOperations(event).map((op) => (
+
+                {/* Iniciar */}
+                {!isTerminal(event.status) && canUpdate && (
                   <Button
-                    key={op}
-                    variant={op === 'cancel' || op === 'delete' ? 'destructive' : 'secondary'}
-                    onClick={() => (op === 'delete' ? setConfirmDelete(true) : setOperation(op))}
-                    disabled={busy}
+                    variant="outline"
+                    onClick={() =>
+                      handleAction(ActionEventType.START)
+                    }
                   >
-                    {operationLabel(op)}
+                    <Play
+                      className="size-4"
+                      aria-hidden
+                    />
+                    Iniciar
                   </Button>
-                ))}
+                )}
+
+                {/* Confirmar */}
+                {!isTerminal(event.status) && canUpdate && (
+                  <Button
+                    variant="outline"
+                    onClick={() =>
+                      handleAction(ActionEventType.CONFIRM)
+                    }
+                  >
+                    <Check
+                      className="size-4"
+                      aria-hidden
+                    />
+                    Confirmar
+                  </Button>
+                )}
+
+                {/* Adiar */}
+                {!isTerminal(event.status) && canUpdate && (
+                  <Button
+                    variant="outline"
+                    onClick={() =>
+                      handleAction(ActionEventType.POSTPONE)
+                    }
+                  >
+                    <Clock3
+                      className="size-4"
+                      aria-hidden
+                    />
+                    Adiar
+                  </Button>
+                )}
+
+                {/* Reagendar */}
+                {!isTerminal(event.status) && canUpdate && (
+                  <Button
+                    variant="outline"
+                    onClick={() =>
+                      handleAction(ActionEventType.RESCHEDULE)
+                    }
+                  >
+                    <CalendarDays
+                      className="size-4"
+                      aria-hidden
+                    />
+                    Reagendar
+                  </Button>
+                )}
+
+
+                {/* Cancelar */}
+                {!isTerminal(event.status) && canUpdate && (
+                  <Button
+                    variant="destructive"
+                    onClick={() =>
+                      handleAction(ActionEventType.CANCEL)
+                    }
+                  >
+                    <Ban
+                      className="size-4"
+                      aria-hidden
+                    />
+                    Cancelar
+                  </Button>
+                )}
+
+                {/* Eliminar */}
+                {canUpdate && (
+                  <Button
+                    variant="destructive"
+                    onClick={() =>
+                      handleAction(ActionEventType.DELETE)
+                    }
+                  >
+                    <Trash2
+                      className="size-4"
+                      aria-hidden
+                    />
+                    Eliminar
+                  </Button>
+                )}
               </DrawerFooter>
             </>
           )}
         </DrawerContent>
       </Drawer>
 
-      {event && (
-        <EventOperationDialog
-          open={operation !== null}
-          onOpenChange={(open) => !open && setOperation(null)}
-          operation={operation}
-          event={event}
-          onConfirm={(payload) => handleOperation(operation!, payload)}
-          busy={busy}
-        />
-      )}
+      {/* Confirmar */}
+      {isSelected &&
+        selectedItem &&
+        selectedAction === ActionEventType.CONFIRM && (
+          <ConfirmEvent
+            event={selectedItem}
+            onOpenChange={clearSelection}
+            open={isSelected}
+          />
+        )}
 
-      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Eliminar evento</AlertDialogTitle>
-              <AlertDialogDescription>
-                Tem a certeza que pretende eliminar este evento? Esta ação não pode ser revertida.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel asChild>
-                <Button variant="outline">Voltar</Button>
-              </AlertDialogCancel>
-              <AlertDialogAction asChild>
-                <Button variant="destructive" onClick={handleDelete} loading={deleteMutation.isPending}>
-                  Eliminar
-                </Button>
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+      {/* Eliminar */}
+      {isSelected &&
+        selectedItem &&
+        selectedAction === ActionEventType.DELETE && (
+          <DeleteEvent
+            event={selectedItem}
+            onOpenChange={clearSelection}
+            open={isSelected}
+          />
+        )}
+
+      {/* Cancelar */}
+      {isSelected &&
+        selectedItem &&
+        selectedAction === ActionEventType.CANCEL && (
+          <CancelConfirmEvent
+            event={selectedItem}
+            onOpenChange={clearSelection}
+            open={isSelected}
+          />
+        )}
+
+      {/* Adiar */}
+      {isSelected &&
+        selectedItem &&
+        selectedAction === ActionEventType.POSTPONE && (
+          <PostPoneEvent
+            event={selectedItem}
+            onOpenChange={clearSelection}
+            open={isSelected}
+          />
+        )}
+
+      {/* Reagendar */}
+      {isSelected &&
+        selectedItem &&
+        selectedAction === ActionEventType.RESCHEDULE && (
+          <EventRescheduleForm
+            event={selectedItem}
+            onOpenChange={clearSelection}
+            open={isSelected}
+          />
+        )}
+
+      {/* Iniciar */}
+      {isSelected &&
+        selectedItem &&
+        selectedAction === ActionEventType.START && (
+          <StartEvent
+            event={selectedItem}
+            onOpenChange={clearSelection}
+            open={isSelected}
+          />
+        )}
     </>
   )
 }

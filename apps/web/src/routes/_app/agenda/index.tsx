@@ -12,7 +12,6 @@ import { addDays, addMonths, addWeeks, today } from '@/shared/utils/date'
 import { DayView } from './-components/day-view'
 import { WeekView } from './-components/week-view'
 import { MonthView } from './-components/month-view'
-import { ListView } from './-components/list-view'
 import { TableView } from './-components/table-view'
 import { useEvents } from '../-events/queries'
 import { useCalendars } from '../calendarios/-queries/queries'
@@ -190,7 +189,6 @@ function RouteComponent() {
                     }}
                   />
                 )}
-                {view === 'list' && <ListView events={events} onEventClick={handleEventClick} />}
                 {view === 'table' && <TableView events={events} onEventClick={handleEventClick} />}
               </div>
             )}

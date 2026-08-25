@@ -26,7 +26,6 @@ const VIEW_LABELS: Record<AgendaView, string> = {
   day: 'Dia',
   week: 'Semana',
   month: 'Mês',
-  list: 'Lista',
   table: 'Tabela'
 }
 

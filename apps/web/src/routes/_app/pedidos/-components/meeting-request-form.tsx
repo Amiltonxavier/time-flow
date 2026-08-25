@@ -71,7 +71,12 @@ export function MeetingRequestForm({ calendars, initialValues, onSubmit, onCance
         />
       </FormField>
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField name="requestedStartAt" label="Início proposto" required error={errors.requestedStartAt?.message}>
+        <FormField
+          name="requestedStartAt"
+          label="Início proposto"
+          required
+          error={errors.requestedStartAt?.message}
+        >
           <Controller
             control={control}
             name="requestedStartAt"
@@ -80,12 +85,20 @@ export function MeetingRequestForm({ calendars, initialValues, onSubmit, onCance
             )}
           />
         </FormField>
-        <FormField name="requestedEndAt" label="Fim proposto" required error={errors.requestedEndAt?.message}>
+        <br />
+        <FormField name="requestedEndAt"
+          label="Fim proposto"
+          required
+          error={errors.requestedEndAt?.message}
+        >
           <Controller
             control={control}
             name="requestedEndAt"
             render={({ field }) => (
-              <DateTimePicker value={field.value ? new Date(field.value) : undefined} onChange={(date) => field.onChange(date?.toISOString() ?? '')} />
+              <DateTimePicker
+                value={field.value ? new Date(field.value) : undefined}
+                onChange={(date) => field.onChange(date?.toISOString() ?? '')}
+              />
             )}
           />
         </FormField>
@@ -100,7 +113,7 @@ export function MeetingRequestForm({ calendars, initialValues, onSubmit, onCance
             Math.round(
               (new Date(watch('requestedEndAt')).getTime() -
                 new Date(watch('requestedStartAt')).getTime()) /
-                60_000
+              60_000
             ) || 60
           )}
           onPick={(start, end) => {
