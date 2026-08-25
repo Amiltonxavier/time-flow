@@ -38,7 +38,7 @@ import { formatDateTime } from '@/shared/utils/date'
 import { HISTORY_ACTION_LABELS } from '@/shared/constants/enums'
 import { exportEventPdf } from '../exports/pdf'
 import { eventService } from '../services/event.service'
-import { isTerminal } from '../services/services'
+import { allowedOperations } from '../services/services'
 import { ParticipantsPanel } from './participants-panel'
 import {
   useEventDetail,
@@ -54,6 +54,7 @@ import { PostPoneEvent } from './postpone-event'
 import { ConfirmEvent } from './confirm-event'
 import { EventRescheduleForm } from './re-schedule-event'
 import { StartEvent } from './start-event'
+import { CompleteEvent } from './complete-event'
 
 export interface EventDrawerProps {
   open: boolean
@@ -90,6 +91,8 @@ export function EventDrawer({
     eventId,
     open,
   )
+
+  const ops = event ? allowedOperations(event) : []
 
   const handleDownloadIcs = async () => {
     if (!event) return
@@ -346,7 +349,7 @@ export function EventDrawer({
                 </Button>
 
                 {/* Edição */}
-                {!isTerminal(event.status) && canModify && (
+                {ops.includes('edit') && canModify && (
                   <Button
                     variant="outline"
                     onClick={() => onEdit?.(event)}
@@ -360,7 +363,7 @@ export function EventDrawer({
                 )}
 
                 {/* Iniciar */}
-                {!isTerminal(event.status) && canUpdate && (
+                {ops.includes('start') && canUpdate && (
                   <Button
                     variant="outline"
                     onClick={() =>
@@ -376,7 +379,7 @@ export function EventDrawer({
                 )}
 
                 {/* Confirmar */}
-                {!isTerminal(event.status) && canUpdate && (
+                {ops.includes('confirm') && canUpdate && (
                   <Button
                     variant="outline"
                     onClick={() =>
@@ -390,9 +393,27 @@ export function EventDrawer({
                     Confirmar
                   </Button>
                 )}
+                {/* Concluir */}
+                {ops.includes('complete') && canUpdate && (
+                  <Button
+                    variant="outline"
+                    onClick={() =>
+                      handleAction(ActionEventType.COMPLETE)
+                    }
+                  >
+                    <Check
+                      className="size-4"
+                      aria-hidden
+                    />
+                    Concluir
+                  </Button>
+                )}
+
+
+
 
                 {/* Adiar */}
-                {!isTerminal(event.status) && canUpdate && (
+                {ops.includes('postpone') && canUpdate && (
                   <Button
                     variant="outline"
                     onClick={() =>
@@ -408,7 +429,7 @@ export function EventDrawer({
                 )}
 
                 {/* Reagendar */}
-                {!isTerminal(event.status) && canUpdate && (
+                {ops.includes('reschedule') && canUpdate && (
                   <Button
                     variant="outline"
                     onClick={() =>
@@ -425,7 +446,7 @@ export function EventDrawer({
 
 
                 {/* Cancelar */}
-                {!isTerminal(event.status) && canUpdate && (
+                {ops.includes('cancel') && canUpdate && (
                   <Button
                     variant="destructive"
                     onClick={() =>
@@ -441,7 +462,7 @@ export function EventDrawer({
                 )}
 
                 {/* Eliminar */}
-                {canUpdate && (
+                {ops.includes('delete') && canUpdate && (
                   <Button
                     variant="destructive"
                     onClick={() =>
@@ -466,6 +487,17 @@ export function EventDrawer({
         selectedItem &&
         selectedAction === ActionEventType.CONFIRM && (
           <ConfirmEvent
+            event={selectedItem}
+            onOpenChange={clearSelection}
+            open={isSelected}
+          />
+        )}
+
+      {/* Concluir */}
+      {isSelected &&
+        selectedItem &&
+        selectedAction === ActionEventType.COMPLETE && (
+          <CompleteEvent
             event={selectedItem}
             onOpenChange={clearSelection}
             open={isSelected}

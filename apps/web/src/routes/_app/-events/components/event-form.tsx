@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { Group as PanelGroup, Panel, Separator as PanelResizeHandle  } from "react-resizable-panels";
 import { EVENT_TYPES, EVENT_PRIORITIES } from '@timeflow/types'
 import type { CalendarDetail, LocationSummary } from '@/shared/types/api-types'
 import { EVENT_TYPE_LABELS, EVENT_PRIORITY_LABELS, LOCATION_TYPE_LABELS } from '@/shared/constants/enums'
@@ -108,6 +109,10 @@ export function EventForm({
 
   const { data: suggestions, isFetching: loadingSuggestions } = useEventSuggestions(debouncedParams, !!debouncedParams)
 
+  // O lado direito só existe enquanto houver algo relacionado com sugestões
+  // (a carregar ou já com resultados). Sem isso, o formulário ocupa a largura toda.
+  const showSuggestionsPanel = !!debouncedParams && (loadingSuggestions || (!!suggestions && suggestions.length > 0))
+
   const handleSelectSuggestion = (suggestion: EventSuggestion) => {
     const startAt = new Date(`${suggestion.date}T${suggestion.startTime}:00`).toISOString()
     const endAt = new Date(`${suggestion.date}T${suggestion.endTime}:00`).toISOString()
@@ -145,13 +150,14 @@ export function EventForm({
     await onSubmit(formValues)
   })
 
-  return (
-    <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <FormField name="title" label="Título" required error={errors.title?.message} className="sm:col-span-2">
-          <Input placeholder="Título do evento" autoFocus {...register('title')} aria-invalid={!!errors.title} />
-        </FormField>
+  // ---- Coluna principal: hierarquia = identificação > agenda/tipo > horário > local/prioridade > margens > opções > descrição
+  const formFields = (
+    <div className="flex flex-col gap-5">
+      <FormField name="title" label="Título" required error={errors.title?.message}>
+        <Input placeholder="Título do evento" autoFocus {...register('title')} aria-invalid={!!errors.title} />
+      </FormField>
 
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <FormField name="calendarId" label="Agenda" required error={errors.calendarId?.message}>
           <Controller
             control={control}
@@ -193,16 +199,44 @@ export function EventForm({
             )}
           />
         </FormField>
+      </div>
 
-        <FormField name="locationId" label="Local" error={errors.locationId?.message} className="sm:col-span-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <FormField name="startAt" label="Início" required error={errors.startAt?.message}>
+          <Controller
+            control={control}
+            name="startAt"
+            render={({ field }) => (
+              <DateTimePicker
+                value={field.value ? new Date(field.value) : new Date()}
+                onChange={(d) => field.onChange(d.toISOString())}
+              />
+            )}
+          />
+        </FormField>
+        <br />
+
+        <FormField name="endAt" label="Fim" required error={errors.endAt?.message}>
+          <Controller
+            control={control}
+            name="endAt"
+            render={({ field }) => (
+              <DateTimePicker
+                value={field.value ? new Date(field.value) : new Date(Date.now() + 3_600_000)}
+                onChange={(d) => field.onChange(d.toISOString())}
+              />
+            )}
+          />
+        </FormField>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <FormField name="locationId" label="Local" error={errors.locationId?.message}>
           <Controller
             control={control}
             name="locationId"
             render={({ field }) => (
-              <Select
-                value={field.value ?? ''}
-                onValueChange={(v) => field.onChange(v || null)}
-              >
+              <Select value={field.value ?? ''} onValueChange={(v) => field.onChange(v || null)}>
                 <SelectTrigger aria-label="Local">
                   <SelectValue placeholder="Sem local" />
                 </SelectTrigger>
@@ -218,44 +252,6 @@ export function EventForm({
             )}
           />
         </FormField>
-
-        <div className='sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4'>
-          <FormField name="startAt" label="Início" required error={errors.startAt?.message}>
-            <Controller
-              control={control}
-              name="startAt"
-              render={({ field }) => (
-                <DateTimePicker
-                  value={field.value ? new Date(field.value) : new Date()}
-                  onChange={(d) => field.onChange(d.toISOString())}
-                />
-              )}
-            />
-          </FormField>
-          <br />
-
-          <FormField name="endAt" label="Fim" required error={errors.endAt?.message}>
-            <Controller
-              control={control}
-              name="endAt"
-              render={({ field }) => (
-                <DateTimePicker
-                  value={field.value ? new Date(field.value) : new Date(Date.now() + 3_600_000)}
-                  onChange={(d) => field.onChange(d.toISOString())}
-                />
-              )}
-            />
-          </FormField>
-        </div>
-
-        {debouncedParams && suggestions && suggestions.length > 0 && (
-          <TimeSlotSuggestions suggestions={suggestions} onSelect={handleSelectSuggestion} />
-        )}
-        {debouncedParams && loadingSuggestions && (
-          <div className="flex items-center gap-2 text-xs text-muted-foreground sm:col-span-2">
-            <Spinner className="size-3" /> A analisar horários disponíveis…
-          </div>
-        )}
 
         <FormField name="priority" label="Prioridade" error={errors.priority?.message}>
           <Controller
@@ -277,8 +273,11 @@ export function EventForm({
             )}
           />
         </FormField>
+      </div>
 
-        <div className="grid grid-cols-3 gap-2 sm:col-span-2">
+      <div>
+        <p className="mb-2 text-xs font-medium text-muted-foreground">Margens de tempo</p>
+        <div className="grid grid-cols-3 gap-3">
           <FormField name="preparationMargin" label="Preparação (min)" error={errors.preparationMargin?.message}>
             <Input type="number" min={0} step={5} {...register('preparationMargin', { valueAsNumber: true })} />
           </FormField>
@@ -289,42 +288,73 @@ export function EventForm({
             <Input type="number" min={0} step={5} {...register('closingMargin', { valueAsNumber: true })} />
           </FormField>
         </div>
+      </div>
 
-        <FormField name="description" label="Descrição" error={errors.description?.message} className="sm:col-span-2">
-          <Textarea rows={3} placeholder="Descrição do evento (opcional)" {...register('description')} />
-        </FormField>
-
-        <div className="flex flex-col gap-3 sm:col-span-2">
-          <div className="flex items-center justify-between rounded-md border border-border px-3 py-2">
-            <Label htmlFor="isPrivate">Evento privado</Label>
-            <Controller
-              control={control}
-              name="isPrivate"
-              render={({ field }) => (
-                <Switch id="isPrivate" checked={field.value} onCheckedChange={field.onChange} />
-              )}
-            />
+      <div className="flex flex-col gap-1">
+        <div className="flex items-center justify-between py-1.5">
+          <Label htmlFor="isPrivate" className="text-sm font-normal">
+            Evento privado
+          </Label>
+          <Controller
+            control={control}
+            name="isPrivate"
+            render={({ field }) => <Switch id="isPrivate" checked={field.value} onCheckedChange={field.onChange} />}
+          />
+        </div>
+        <div className="flex items-center justify-between py-1.5">
+          <div>
+            <Label htmlFor="allowsOverlap" className="text-sm font-normal">
+              Permite sobreposição
+            </Label>
+            <p className="text-xs text-muted-foreground">Pode sobrepor-se a outros eventos (ex.: bloqueios).</p>
           </div>
-          <div className="flex items-center justify-between rounded-md border border-border px-3 py-2">
-            <div>
-              <Label htmlFor="allowsOverlap">Permite sobreposição</Label>
-              <p className="text-xs text-muted-foreground">
-                Pode sobrepor-se a outros eventos (ex.: bloqueios).
-              </p>
-            </div>
-            <Controller
-              control={control}
-              name="allowsOverlap"
-              render={({ field }) => (
-                <Switch id="allowsOverlap" checked={field.value} onCheckedChange={field.onChange} />
-              )}
-            />
-          </div>
+          <Controller
+            control={control}
+            name="allowsOverlap"
+            render={({ field }) => <Switch id="allowsOverlap" checked={field.value} onCheckedChange={field.onChange} />}
+          />
         </div>
       </div>
 
+      <FormField name="description" label="Descrição" error={errors.description?.message}>
+        <Textarea rows={3} placeholder="Descrição do evento (opcional)" {...register('description')} />
+      </FormField>
+    </div>
+  )
+
+  // ---- Coluna lateral: exclusivamente sugestões de horário
+  const suggestionsPanel = (
+    <div className="flex h-full flex-col gap-3">
+      <p className="text-xs font-medium text-muted-foreground">Sugestões de horário</p>
+      {loadingSuggestions && (
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <Spinner className="size-3" /> A analisar horários disponíveis…
+        </div>
+      )}
+      {!loadingSuggestions && suggestions && suggestions.length > 0 && (
+        <TimeSlotSuggestions suggestions={suggestions} onSelect={handleSelectSuggestion} />
+      )}
+    </div>
+  )
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
+      {showSuggestionsPanel ? (
+        <PanelGroup >
+          <Panel defaultSize={68} minSize={55}>
+            <div className="pr-4">{formFields}</div>
+          </Panel>
+          <PanelResizeHandle className="w-px bg-border transition-colors hover:bg-primary/40" />
+          <Panel defaultSize={32} minSize={22}>
+            <div className="pl-4">{suggestionsPanel}</div>
+          </Panel>
+        </PanelGroup>
+      ) : (
+        formFields
+      )}
+
       {conflict && conflict.hasConflict && (
-        <Alert variant="warning" title="Conflito detetado" className="sm:col-span-2">
+        <Alert variant="warning" title="Conflito detetado">
           Este horário sobrepõe-se a outro compromisso. Se o evento permite sobreposição pode guardar
           mesmo assim; caso contrário escolha outro horário.
         </Alert>

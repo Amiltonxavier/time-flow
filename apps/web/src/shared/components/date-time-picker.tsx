@@ -60,11 +60,18 @@ export function DateTimePicker({
           value={time}
           onValueChange={(t) => onChange(apply(current, t))}
           disabled={disabled}
+
         >
-          <SelectTrigger id={id} className="w-full shrink-0" aria-label="Hora">
+          <SelectTrigger id={id} 
+          
+          
+          aria-label="Hora">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent
+            align="start"
+            sideOffset={6}
+            className="min-w-48 rounded-xl p-1.5">
             {times.map((t) => (
               <SelectItem key={t} value={t}>
                 {t}
