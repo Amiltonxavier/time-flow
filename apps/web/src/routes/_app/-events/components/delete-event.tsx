@@ -81,7 +81,7 @@ export function DeleteEvent({
                 </h3>
               </div>
 
-              <Badge variant="outline">
+              <Badge tone="outline">
                 {event.status}
               </Badge>
             </div>

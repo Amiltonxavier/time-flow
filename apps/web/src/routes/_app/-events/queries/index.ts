@@ -210,3 +210,34 @@ function handleEventError(error: unknown): void {
   }
   toast.error('Não foi possível concluir a operação.')
 }
+
+export interface EventSuggestion {
+  date: string
+  dayOfWeek: string
+  startTime: string
+  endTime: string
+  score: number
+  reason: string
+}
+
+export interface EventSuggestionsParams {
+  calendarId?: string
+  personId?: string
+  eventType: string
+  durationMinutes: number
+  from: string
+  to: string
+  preparationMargin?: number
+  closingMargin?: number
+}
+
+export function useEventSuggestions(params: EventSuggestionsParams | null, enabled = true) {
+  return useQuery({
+    queryKey: ['event-suggestions', params],
+    queryFn: async () => {
+      const { data } = await eventService.getSuggestions(params!)
+      return data.suggestions
+    },
+    enabled: enabled && !!params && !!params.eventType && params.durationMinutes > 0
+  })
+}

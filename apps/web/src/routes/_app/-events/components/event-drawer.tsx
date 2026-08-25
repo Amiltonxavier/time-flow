@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import type {
   CalendarEvent,
   EventHistoryItem,
@@ -55,7 +54,6 @@ import { PostPoneEvent } from './postpone-event'
 import { ConfirmEvent } from './confirm-event'
 import { EventRescheduleForm } from './re-schedule-event'
 import { StartEvent } from './start-event'
-import { CompleteEvent } from './complete-event'
 
 export interface EventDrawerProps {
   open: boolean

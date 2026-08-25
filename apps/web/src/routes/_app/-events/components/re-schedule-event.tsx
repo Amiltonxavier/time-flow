@@ -47,7 +47,7 @@ export function EventRescheduleForm({
         const valid = await rescheduleForm.trigger()
         if (!valid) return
         const values = rescheduleForm.getValues()
-        await mutateAsync({ reason: values.reason, newStartAt: values.newStartAt, newEndAt: values.newEndAt })
+        await mutateAsync({ id: event.id, payload: { reason: values.reason, newStartAt: values.newStartAt, newEndAt: values.newEndAt } })
     }
 
     return (

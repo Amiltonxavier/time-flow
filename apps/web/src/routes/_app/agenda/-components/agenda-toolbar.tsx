@@ -26,7 +26,8 @@ const VIEW_LABELS: Record<AgendaView, string> = {
   day: 'Dia',
   week: 'Semana',
   month: 'Mês',
-  table: 'Tabela'
+  table: 'Tabela',
+  list: 'Lista'
 }
 
 export function AgendaToolbar({

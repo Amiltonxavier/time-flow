@@ -276,6 +276,41 @@ class EventServices {
       errors: Array<{ uid: string | null; summary: string; reason: string }>
     }>(`${this.baseUrl}/import-ics/${calendarId}`, formData)
   }
+
+  // ── Suggestions ─────────────────────────────────────────────
+
+  async getSuggestions(params: {
+    calendarId?: string
+    personId?: string
+    eventType: string
+    durationMinutes: number
+    from: string
+    to: string
+    preparationMargin?: number
+    closingMargin?: number
+  }): Promise<{
+    data: {
+      suggestions: Array<{
+        date: string
+        dayOfWeek: string
+        startTime: string
+        endTime: string
+        score: number
+        reason: string
+      }>
+    }
+  }> {
+    return api.post<{
+      suggestions: Array<{
+        date: string
+        dayOfWeek: string
+        startTime: string
+        endTime: string
+        score: number
+        reason: string
+      }>
+    }>(`${this.baseUrl}/suggestions`, params)
+  }
 }
 
 export interface ConflictDetail {

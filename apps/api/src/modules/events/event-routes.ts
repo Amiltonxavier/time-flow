@@ -16,6 +16,8 @@ import {
   updateEventBodySchema
 } from './event-schemas.js'
 import { importIcsParamsSchema, importIcsBodySchema } from './ics-schemas.js'
+import { suggestionsService } from './suggestions-service.js'
+import { eventSuggestionsBodySchema } from './suggestions-schemas.js'
 import { participantRoutes } from '../participants/participant-routes.js'
 import { eventHistoryService } from '../event-history/event-history-service.js'
 
@@ -241,6 +243,28 @@ export default async function eventRoutes(app: FastifyInstance) {
     )
 
     return ok(reply, result)
+  })
+
+  // ── Suggestions ──────────────────────────────────────────────
+
+  app.post('/suggestions', {
+    preHandler: authorize('event:create'),
+    schema: { tags: ['events'], summary: 'Sugestão inteligente de horários baseada em disponibilidade e histórico', security: [{ bearerAuth: [] }] }
+  }, async (request, reply) => {
+    const actor = request.actor!
+    const body = eventSuggestionsBodySchema.parse(request.body)
+    const suggestions = await suggestionsService.getSuggestions({
+      organizationId: actor.organizationId,
+      calendarId: body.calendarId,
+      personId: body.personId,
+      eventType: body.eventType,
+      durationMinutes: body.durationMinutes,
+      from: new Date(body.from),
+      to: new Date(body.to),
+      preparationMargin: body.preparationMargin,
+      closingMargin: body.closingMargin
+    })
+    return ok(reply, { suggestions })
   })
 
   await app.register(participantRoutes, { prefix: '/:eventId/participants' })

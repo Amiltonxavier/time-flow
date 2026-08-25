@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { EVENT_TYPES, EVENT_PRIORITIES } from '@timeflow/types'
@@ -16,6 +16,9 @@ import { Alert } from '@/shared/components/alert'
 import { CheckCircle2, ShieldAlert } from 'lucide-react'
 import { checkConflict } from '../services/event.service'
 import { Spinner } from '@/shared/components/skeleton'
+import { useEventSuggestions, type EventSuggestionsParams } from '../queries'
+import { TimeSlotSuggestions } from './time-slot-suggestions'
+import type { EventSuggestion } from '../queries'
 
 export interface EventFormProps {
   calendars: CalendarDetail[]
@@ -44,6 +47,7 @@ export function EventForm({
     handleSubmit,
     control,
     watch,
+    setValue,
     setError,
     formState: { errors }
   } = useForm<EventFormValues>({
@@ -68,6 +72,48 @@ export function EventForm({
 
   const values = watch()
   const ignoreEventId = (initialValues as { _eventId?: string } | undefined)?._eventId
+
+  const [debouncedParams, setDebouncedParams] = useState<EventSuggestionsParams | null>(null)
+  const debounceRef = useRef<ReturnType<typeof setTimeout>>(undefined)
+
+  useEffect(() => {
+    clearTimeout(debounceRef.current)
+    debounceRef.current = setTimeout(() => {
+      const calendar = calendars.find((c) => c.id === values.calendarId)
+      const personId = calendar?.personId
+      if (!values.calendarId || !values.type || !values.startAt || !values.endAt) {
+        setDebouncedParams(null)
+        return
+      }
+      const startMs = new Date(values.startAt).getTime()
+      const endMs = new Date(values.endAt).getTime()
+      const durationMinutes = Math.round((endMs - startMs) / 60000)
+      if (durationMinutes <= 0 || durationMinutes > 480) {
+        setDebouncedParams(null)
+        return
+      }
+      setDebouncedParams({
+        calendarId: values.calendarId,
+        personId,
+        eventType: values.type,
+        durationMinutes,
+        from: values.startAt,
+        to: new Date(endMs + 30 * 24 * 60 * 60 * 1000).toISOString(),
+        preparationMargin: values.preparationMargin,
+        closingMargin: values.closingMargin
+      })
+    }, 800)
+    return () => clearTimeout(debounceRef.current)
+  }, [values.calendarId, values.type, values.startAt, values.endAt, values.preparationMargin, values.closingMargin, calendars])
+
+  const { data: suggestions, isFetching: loadingSuggestions } = useEventSuggestions(debouncedParams, !!debouncedParams)
+
+  const handleSelectSuggestion = (suggestion: EventSuggestion) => {
+    const startAt = new Date(`${suggestion.date}T${suggestion.startTime}:00`).toISOString()
+    const endAt = new Date(`${suggestion.date}T${suggestion.endTime}:00`).toISOString()
+    setValue('startAt', startAt)
+    setValue('endAt', endAt)
+  }
 
   const handleCheckConflict = async () => {
     setChecking(true)
@@ -202,6 +248,14 @@ export function EventForm({
           </FormField>
         </div>
 
+        {debouncedParams && suggestions && suggestions.length > 0 && (
+          <TimeSlotSuggestions suggestions={suggestions} onSelect={handleSelectSuggestion} />
+        )}
+        {debouncedParams && loadingSuggestions && (
+          <div className="flex items-center gap-2 text-xs text-muted-foreground sm:col-span-2">
+            <Spinner className="size-3" /> A analisar horários disponíveis…
+          </div>
+        )}
 
         <FormField name="priority" label="Prioridade" error={errors.priority?.message}>
           <Controller
